@@ -1,0 +1,68 @@
+#ifndef MAINWINDOW_H
+#define MAINWINDOW_H
+
+#include <QMainWindow>
+#include <QSqlDatabase>
+#include <QTcpServer>
+#include <QTcpSocket>
+#include <QStandardItemModel>
+
+QT_BEGIN_NAMESPACE
+namespace Ui {
+class MainWindow;
+}
+QT_END_NAMESPACE
+
+class MainWindow : public QMainWindow
+{
+    Q_OBJECT
+
+public:
+    explicit MainWindow(QWidget *parent = nullptr);
+    ~MainWindow() override;
+    void setControlsEnabled(bool enabled);
+    void setControlsEnabled2(bool enabled);
+
+private slots:
+    //void on_action_setting_triggered();
+
+    void on_action_login_triggered();
+
+    void on_action_usersetting_triggered();
+
+
+    void on_pushButton_addadmin_clicked();
+
+    void on_pushButton_deleteadmin_clicked();
+
+    void on_pushButton_ensure_clicked();
+
+    void on_action_manager_triggered();
+
+    void on_action_count_triggered();
+
+    void on_action_timesetting_triggered();
+
+    void on_action_emhelp_triggered();
+
+    void on_action_serversetting_triggered();
+
+    void on_pushButton_refresh_clicked();
+
+    void on_pushButton_save_clicked();
+
+    void on_pushButton_default_clicked();
+
+private:
+    Ui::MainWindow *ui;
+    QSqlDatabase sql;
+
+    QTcpSocket *mSocket;
+    QTcpServer *mServer;
+
+    QByteArray m_recvBuf;   //接收缓冲
+    int row = 0;
+    QStandardItemModel *model;
+
+};
+#endif // MAINWINDOW_H

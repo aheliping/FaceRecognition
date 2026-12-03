@@ -25,6 +25,11 @@ MainWindow::MainWindow(QWidget *parent)
     });
     timer->start();
 
+    model = new QStandardItemModel(0,7,this);   //设置0行6列
+    model->setHorizontalHeaderLabels({"姓名","工号","日期","上班时间","下班时间","上班状态","下班状态"});
+    ui->tableView_info->setModel(model);
+    ui->tableView_info->verticalHeader()->setVisible(false);    //隐藏左侧行数
+
     sp = new QTextToSpeech(this);
     //初始化人脸识别引擎
     static ModelSetting FD_model("C:/SeetaFace/bin/model/fd_2_00.dat",SEETA_DEVICE_AUTO);
@@ -80,7 +85,8 @@ MainWindow::MainWindow(QWidget *parent)
             QTime worktime,endtime;
             QDateTime now = QDateTime::currentDateTime();
             QString today = QDate::currentDate().toString("yyyy-MM-dd");
-            int interval;
+            QString imgpath;
+            int interval = 0;
             size_t ret = engine->QueryTop(seetaData,1,&index,&similarity);
             if (ret == 0 || ret == static_cast<size_t>(-1))
             {
@@ -94,7 +100,7 @@ MainWindow::MainWindow(QWidget *parent)
                 return;
             }
             //识别到人脸，在数据库中找人脸信息
-            QString str = QString("SELECT username,userid,department FROM STAFF_INFO where face_id = %1").arg(index);
+            QString str = QString("SELECT username,userid,department,image FROM STAFF_INFO WHERE face_id = %1").arg(index);
             QSqlQuery query_staff,query_time;
             if(!query_staff.exec(str))
             {
@@ -106,6 +112,7 @@ MainWindow::MainWindow(QWidget *parent)
                 name = query_staff.value(0).toString();
                 id = query_staff.value(1).toString();   //员工id
                 department = query_staff.value(2).toString();
+                imgpath = query_staff.value(3).toString();
             }
             else
             {
@@ -119,23 +126,44 @@ MainWindow::MainWindow(QWidget *parent)
                 QMessageBox::warning(this, "提示", "查询失败",QMessageBox::Ok);
                 return;
             }
-            if (query_time.next())    //获取数据库中的上班时间、下班时间和打卡间隔
+            if (!query_time.next())    //获取数据库中的上班时间、下班时间和打卡间隔
             {
-                worktime = query_time.value(0).toTime();  //上班时间
-                endtime = query_time.value(1).toTime();   //下班时间
-                interval = query_time.value(2).toInt();     //打卡间隔
+                QMessageBox::warning(this, "提示", "没有找到考勤时间设置", QMessageBox::Ok);
+                return;
             }
 
-            QString str_re = QString("SELECT start_time,end_time FROM TIME_SHEET WHERE userid = '%1' AND work_date = '%2'")
-                                 .arg(id).arg(QDate::currentDate().toString("yyyy-MM-dd"));
-            QSqlQuery query_re;
-            if(!query_re.exec(str_re))
+            worktime = query_time.value(0).toTime();  //上班时间
+            endtime = query_time.value(1).toTime();   //下班时间
+            interval = query_time.value(2).toInt();   //打卡间隔
+
+            QSqlQuery query_re(database);
+            query_re.prepare("SELECT start_time, end_time, start_status, end_status "
+                             "FROM TIME_SHEET WHERE userid = ? AND work_date = ?");
+            query_re.addBindValue(id);
+            query_re.addBindValue(today);
+
+            if (!query_re.exec())
             {
-                qDebug()<<"查询失败";
-                return ;
+                qDebug() << "查询考勤记录失败:" << query_re.lastError().text();
+                QMessageBox::warning(this, "提示", "查询考勤记录失败", QMessageBox::Ok);
+                return;
             }
-            if(!query_re.next())
+
+            QTime nowTime = now.time();
+            QString statusText;
+
+            if (!query_re.next())
             {
+                // 今天还没有记录，这是上班打卡
+                if (nowTime <= worktime)
+                {
+                    start_status = "正常";
+                }
+                else
+                {
+                    start_status = "迟到";
+                }
+
                 QSqlQuery query_in(database);
                 query_in.prepare(
                     "INSERT INTO TIME_SHEET("
@@ -147,62 +175,159 @@ MainWindow::MainWindow(QWidget *parent)
                 query_in.addBindValue(id);
                 query_in.addBindValue(department);
                 query_in.addBindValue(today);
-                query_in.addBindValue(now.time().toString("HH:mm:ss"));
+                query_in.addBindValue(nowTime.toString("HH:mm:ss"));
                 query_in.addBindValue(start_status);
                 query_in.addBindValue(similarity);
 
                 if (!query_in.exec())
                 {
-                    qDebug() << query_in.lastError().text();
+                    QString err = query_in.lastError().text();
+                    qDebug() << "上班打卡失败:" << err;
+                    if (err.contains("UNIQUE", Qt::CaseInsensitive))
+                    {
+                        QMessageBox::warning(this, "提示", "请勿重复打卡", QMessageBox::Ok);
+                    }
+                    else
+                    {
+                        QMessageBox::warning(this, "提示", "打卡失败，请重试", QMessageBox::Ok);
+                    }
+                    return;
                 }
+
+                statusText = start_status;
             }
             else
             {
-                QString sTime = query_re.value(0).toString();
-                QString eTime   = query_re.value(1).toString();
-                if(eTime.isEmpty())
+                // 今天已经有记录
+                QString startTime = query_re.value(0).toString();
+                QString endTime   = query_re.value(1).toString();
+                QString storedEndStatus = query_re.value(3).toString();
+
+                if (!endTime.isEmpty())
                 {
-                    QString lastTimeStr = eTime.isEmpty()?sTime:eTime;
-                    QDateTime lastPunch(QDate::fromString(today,"yyyy-MM-dd"),QTime::fromString(lastTimeStr,"HH:mm:ss"));
+                    // 上下班都已经打过
+                    statusText = storedEndStatus.isEmpty() ? "已完成" : storedEndStatus;
+                    QMessageBox::information(this, "提示", "今日打卡已完成", QMessageBox::Ok);
+                }
+                else
+                {
+                    // 已经上班打卡，还没有下班，这是下班打卡
+                    QDateTime lastPunch(
+                        QDate::fromString(today, "yyyy-MM-dd"),
+                        QTime::fromString(startTime, "HH:mm:ss")
+                        );
+
                     qint64 diffSeconds = lastPunch.secsTo(now);
-                    if(diffSeconds >= 0 && diffSeconds < interval)
+                    if (diffSeconds >= 0 && diffSeconds < interval)
                     {
                         QString t = QString("请不要重复打卡，%1s后再试").arg(interval);
-                        QMessageBox::warning(this,"提示",t,QMessageBox::Ok);
+                        QMessageBox::warning(this, "提示", t, QMessageBox::Ok);
                         sp->say(t);
-                        return ;
+                        return;
                     }
-                }
-                else
-                {
-                    QMessageBox::information(this,"提示","今日打卡已完成",QMessageBox::Ok);
-                    sp->say("已完成今日打卡");
-                }
-                QTime nowTime = QTime::currentTime();
-                if(nowTime <= worktime)
-                {
-                    start_status = "正常";
-                }
-                else
-                {
-                    start_status = "迟到";
-                }
-                if(nowTime >= endtime)
-                {
-                    end_status = "正常";
-                }
-                else
-                {
-                    end_status = "早退";
+
+                    if (nowTime >= endtime)
+                    {
+                        end_status = "正常";
+                    }
+                    else
+                    {
+                        end_status = "早退";
+                    }
+
+                    QSqlQuery query_up(database);
+                    query_up.prepare(
+                        "UPDATE TIME_SHEET "
+                        "SET end_time = ?, end_status = ?, similar = ? "
+                        "WHERE userid = ? AND work_date = ?"
+                        );
+
+                    query_up.addBindValue(nowTime.toString("HH:mm:ss"));
+                    query_up.addBindValue(end_status);
+                    query_up.addBindValue(similarity);
+                    query_up.addBindValue(id);
+                    query_up.addBindValue(today);
+
+                    if (!query_up.exec())
+                    {
+                        qDebug() << "下班打卡失败:" << query_up.lastError().text();
+                        QMessageBox::warning(this, "提示", "打卡失败，请重试", QMessageBox::Ok);
+                        return;
+                    }
+
+                    statusText = end_status;
                 }
             }
+
+            QPixmap pix(imagePath);
+            pix = pix.scaled(ui->label_pix->size());
+            ui->label_pix->setPixmap(pix);
             ui->label_name->setText(name);
             ui->label_SN->setText(id);
             ui->label_department->setText(department);
             ui->label_similar->setText(QString::number(similarity * 100, 'f', 2) + "%");
-            ui->progressBar_similar->setValue(similarity*100);
-            ui->label_time->setText(QString(QDateTime::currentDateTime().toString("HH:mm:ss")));
-            ui->label_status->setText(start_status);
+            ui->progressBar_similar->setValue(static_cast<int>(similarity * 100));
+            ui->label_time->setText(QDateTime::currentDateTime().toString("HH:mm:ss"));
+            ui->label_status->setText(statusText);
+            ui->groupBox_3->setVisible(true);
+        }
+        else
+        {
+            QString id;
+            int64_t index = -1;
+            float similarity = 0.0f;
+            size_t ret = engine->QueryTop(seetaData,1,&index,&similarity);
+            if (ret == 0 || ret == static_cast<size_t>(-1))
+            {
+                QMessageBox::warning(this, "提示", "未识别到已注册人员",QMessageBox::Ok);
+                return;
+            }
+
+            if (similarity < 0.7f)  // 相似度过低则识别失败
+            {
+                QMessageBox::warning(this, "提示", "相似度过低，识别失败",QMessageBox::Ok);
+                return;
+            }
+            //识别到人脸，在数据库中找人脸信息
+            QString str = QString("SELECT userid FROM STAFF_INFO WHERE face_id = %1").arg(index);
+            QSqlQuery query_staff;
+            if(!query_staff.exec(str))
+            {
+                QMessageBox::warning(this,"提示","查询失败",QMessageBox::Ok);
+                return;
+            }
+            if(query_staff.next())
+            {
+
+                id = query_staff.value(0).toString();   //员工id
+            }
+            else
+            {
+                QMessageBox::warning(this,"提示","未查询到信息",QMessageBox::Ok);
+                return ;
+            }
+            QString str2 = QString("SELECT username,userid,work_date,start_time,end_time,start_status,end_status WHERE userid = '%1'").arg(id);
+            QSqlQuery query_str2;
+            if(!query_str2.exec(str2))
+            {
+                QMessageBox::warning(this,"提示","查询失败",QMessageBox::Ok);
+                return ;
+            }
+            ui->tableView_info->setVisible(true);
+            if(query_str2.next())
+            {
+                int row = 0;
+                model->removeRows(row,model->rowCount());
+                model->setItem(row,0,new QStandardItem(query_str2.value(0).toString()));
+                model->setItem(row,1,new QStandardItem(query_str2.value(1).toString()));
+                model->setItem(row,2,new QStandardItem(query_str2.value(2).toString()));
+                model->setItem(row,3,new QStandardItem(query_str2.value(3).toString()));
+                model->setItem(row,4,new QStandardItem(query_str2.value(4).toString()));
+                model->setItem(row,5,new QStandardItem(query_str2.value(5).toString()));
+                model->setItem(row,6,new QStandardItem(query_str2.value(6).toString()));
+
+                row++;
+            }
         }
     });
 
@@ -333,6 +458,21 @@ void MainWindow::on_action_connectto_triggered()
 void MainWindow::on_action_view_triggered()
 {
     ui->stackedWidget->setCurrentIndex(3);
+    if (!view_widget)
+    {
+        view_widget = new QVideoWidget(ui->widget_capture_3);
+        view_widget->resize(ui->widget_capture_3->size());
+        view_widget->show();
+    }
+
+    if (!ca)
+    {
+        ca = new QCamera(camera_list[1], this);
+    }
+
+    session->setCamera(ca);
+    session->setVideoOutput(view_widget);
+    ca->start();
 }
 
 //action：联系管理员
@@ -526,5 +666,12 @@ void MainWindow::on_pushButton_stopclock_clicked()
     camera_widget->hide();
     delete ca;
     delete camera_widget;
+}
+
+
+void MainWindow::on_pushButton_recognition_clicked()
+{
+    mode = RecogMode;
+    cap->capture();
 }
 

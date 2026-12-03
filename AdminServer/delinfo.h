@@ -3,6 +3,10 @@
 
 #include <QDialog>
 #include <QSqlDatabase>
+#include <QFile>
+#include <QSqlError>
+#include <QDebug>
+#include <seeta/FaceDatabase.h>
 
 namespace Ui {
 class Delinfo;

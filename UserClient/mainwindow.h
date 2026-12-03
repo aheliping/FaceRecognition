@@ -10,9 +10,11 @@
 #include <QImageCapture>
 #include <QTimer>
 #include <QTextToSpeech>
+#include <QStandardItemModel>
 
 #include "FaceEngine.h"
 #include "opencv.hpp"
+
 using namespace seeta;
 using namespace cv;
 
@@ -60,6 +62,8 @@ private slots:
 
     void on_pushButton_stopclock_clicked();
 
+    void on_pushButton_recognition_clicked();
+
 private:
     Ui::MainWindow *ui;
     QSqlDatabase database;
@@ -73,13 +77,15 @@ private:
     QImageCapture *cap;
     FaceEngine *engine;
     int m_TimerId = 0;
-    int16_t face_id;    //记录人脸id
+    int64_t face_id;    //记录人脸id
     QTextToSpeech *sp;
     QTimer *timer;
     QByteArray m_recvBuf;   //接收缓冲
     SeetaImageData seetaData;
     QString imagePath;
-    enum CaptureMode { RegisterMode, ClockInMode };
+    enum CaptureMode { RegisterMode, ClockInMode, RecogMode };
     CaptureMode mode = RegisterMode;
+    QStandardItemModel *model;  //表格模型
+    QVideoWidget *view_widget;
 };
 #endif // MAINWINDOW_H

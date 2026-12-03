@@ -6,6 +6,7 @@
 #include <QTcpServer>
 #include <QTcpSocket>
 #include <QStandardItemModel>
+#include <QTimer>
 
 QT_BEGIN_NAMESPACE
 namespace Ui {
@@ -65,6 +66,8 @@ private slots:
 
     void on_pushButton_update_clicked();
 
+    void on_pushButton_recount_clicked();
+
 private:
     Ui::MainWindow *ui;
     QSqlDatabase sql;
@@ -75,6 +78,8 @@ private:
     QByteArray m_recvBuf;   //接收缓冲
     int row = 0;
     QStandardItemModel *model;
+    QStandardItemModel *model_clock;
 
+    QTimer *timer;
 };
 #endif // MAINWINDOW_H

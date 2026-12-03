@@ -26,6 +26,28 @@ target_link_libraries(AdminServer
         Qt6::Network
 )
 
+# 第三方库根目录：CMake 中路径建议用正斜杠 /，避免 \ 被当作转义符
+set(SEETA_ROOT  "C:/SeetaFace")
+set(OpenCV_ROOT "C:/opencv452")
+
+# ---------- 对应 INCLUDEPATH ----------
+target_include_directories(AdminServer PRIVATE
+    ${SEETA_ROOT}/include
+    ${SEETA_ROOT}/include/seeta
+    ${OpenCV_ROOT}/include
+    ${OpenCV_ROOT}/include/opencv2
+)
+
+# ---------- 对应 LIBS += ... 通配符 ----------
+# MinGW 下这些库是 .a 文件；MSVC 如果是 .lib，把 *.a 改成 *.lib
+file(GLOB OPENCV_LIBS "${OpenCV_ROOT}/x64/mingw/lib/libopencv*.a")
+file(GLOB SEETA_LIBS  "${SEETA_ROOT}/lib/libSeeta*.a")
+
+target_link_libraries(AdminServer PRIVATE
+    ${OPENCV_LIBS}
+    ${SEETA_LIBS}
+)
+
 install(TARGETS AdminServer
     BUNDLE  DESTINATION .
     RUNTIME DESTINATION ${CMAKE_INSTALL_BINDIR}

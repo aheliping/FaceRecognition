@@ -14,6 +14,16 @@ MainWindow::MainWindow(QWidget *parent)
     , ui(new Ui::MainWindow)
 {
     ui->setupUi(this);
+    timer = new QTimer(this);
+
+    QLabel *label = new QLabel(this);
+    label->setText(QString("%1").arg(QDateTime::currentDateTime().toString("yyyy-MM-dd hh:mm:ss")));
+    ui->statusbar->addWidget(label);
+    timer->setInterval(1000);
+    QObject::connect(timer,&QTimer::timeout,this,[label](){
+        label->setText(QString("%1").arg(QDateTime::currentDateTime().toString("yyyy-MM-dd hh:mm:ss")));
+    });
+    timer->start();
 
     sp = new QTextToSpeech(this);
     //初始化人脸识别引擎
@@ -21,14 +31,187 @@ MainWindow::MainWindow(QWidget *parent)
     static ModelSetting PD_model("C:/SeetaFace/bin/model/pd_2_00_pts5.dat",SEETA_DEVICE_AUTO);
     static ModelSetting FR_model("C:/SeetaFace/bin/model/fr_2_10.dat",SEETA_DEVICE_AUTO);
     engine = new FaceEngine(FD_model, PD_model, FR_model);
+    engine->Load("C:/hlp_code/8.QT-pro/FaceRecognition/faces.db");
+    camera_list = QMediaDevices::videoInputs();//获取所有的摄像头信息
 
+    cap = new QImageCapture(this);  //创建截屏对象
+    session = new QMediaCaptureSession(this);   //会话捕捉对象
+    session->setImageCapture(cap);
 
-    timer = new QTimer(this);
+    //截屏信号
+    QObject::connect(cap,&QImageCapture::imageCaptured,this,[this](int id, const QImage &preview){
+        QPixmap map = map.fromImage(preview);
+        map = map.scaled(ui->label_pic->size());
+        ui->label_pic->setPixmap(map);
+        //使用QImage构造Mat对象
+        cv::Mat srcData(preview.height(), preview.width(),
+                        CV_8UC4,const_cast<uchar *>(preview.constBits()),
+                        static_cast<size_t>(preview.bytesPerLine()));
+
+        //将四通道图像转为三通道
+        cv::cvtColor(srcData, srcData, cv::COLOR_BGRA2BGR);
+
+        //seetaface的识别处理的数据处理：图像原始数据(Mat)，像素宽度、高度和位数，位数必须是3
+        seetaData.data = srcData.data;
+        seetaData.width = srcData.cols;
+        seetaData.height = srcData.rows;
+        seetaData.channels = srcData.channels();
+        if(mode == RegisterMode)    //注册人脸
+        {
+            face_id = engine->Register(seetaData);
+            if(face_id < 0)
+            {
+                QMessageBox::warning(this,"提示","未检测到人脸，请正对摄像头重新采集",QMessageBox::Ok);
+                sp->say("未检测到人脸，请正对摄像头重新采集");
+                return ;
+            }
+
+            imagePath = QString("C:/faces/%1.jpg").arg(face_id);
+            preview.save(imagePath, "JPG");
+        }
+        else if(mode == ClockInMode)    //考勤识别
+        {
+            int64_t index = -1;
+            float similarity = 0.0f;
+            QString name;
+            QString id;
+            QString department;
+            QString start_status,end_status;    //上班打卡状态，下班打卡状态
+            QTime worktime,endtime;
+            QDateTime now = QDateTime::currentDateTime();
+            QString today = QDate::currentDate().toString("yyyy-MM-dd");
+            int interval;
+            size_t ret = engine->QueryTop(seetaData,1,&index,&similarity);
+            if (ret == 0 || ret == static_cast<size_t>(-1))
+            {
+                QMessageBox::warning(this, "提示", "未识别到已注册人员",QMessageBox::Ok);
+                return;
+            }
+
+            if (similarity < 0.7f)  // 相似度过低则识别失败
+            {
+                QMessageBox::warning(this, "提示", "相似度过低，识别失败",QMessageBox::Ok);
+                return;
+            }
+            //识别到人脸，在数据库中找人脸信息
+            QString str = QString("SELECT username,userid,department FROM STAFF_INFO where face_id = %1").arg(index);
+            QSqlQuery query_staff,query_time;
+            if(!query_staff.exec(str))
+            {
+                QMessageBox::warning(this,"提示","查询失败",QMessageBox::Ok);
+                return;
+            }
+            if(query_staff.next())
+            {
+                name = query_staff.value(0).toString();
+                id = query_staff.value(1).toString();   //员工id
+                department = query_staff.value(2).toString();
+            }
+            else
+            {
+                QMessageBox::warning(this,"提示","未查询到信息",QMessageBox::Ok);
+                return ;
+            }
+
+            QString sql_str = QString("SELECT work_start,work_end,interval FROM TIME_SET WHERE id = 1");
+            if(!query_time.exec(sql_str))
+            {
+                QMessageBox::warning(this, "提示", "查询失败",QMessageBox::Ok);
+                return;
+            }
+            if (query_time.next())    //获取数据库中的上班时间、下班时间和打卡间隔
+            {
+                worktime = query_time.value(0).toTime();  //上班时间
+                endtime = query_time.value(1).toTime();   //下班时间
+                interval = query_time.value(2).toInt();     //打卡间隔
+            }
+
+            QString str_re = QString("SELECT start_time,end_time FROM TIME_SHEET WHERE userid = '%1' AND work_date = '%2'")
+                                 .arg(id).arg(QDate::currentDate().toString("yyyy-MM-dd"));
+            QSqlQuery query_re;
+            if(!query_re.exec(str_re))
+            {
+                qDebug()<<"查询失败";
+                return ;
+            }
+            if(!query_re.next())
+            {
+                QSqlQuery query_in(database);
+                query_in.prepare(
+                    "INSERT INTO TIME_SHEET("
+                    "username,userid,department,work_date,start_time,start_status,similar"
+                    ") VALUES(?,?,?,?,?,?,?)"
+                    );
+
+                query_in.addBindValue(name);
+                query_in.addBindValue(id);
+                query_in.addBindValue(department);
+                query_in.addBindValue(today);
+                query_in.addBindValue(now.time().toString("HH:mm:ss"));
+                query_in.addBindValue(start_status);
+                query_in.addBindValue(similarity);
+
+                if (!query_in.exec())
+                {
+                    qDebug() << query_in.lastError().text();
+                }
+            }
+            else
+            {
+                QString sTime = query_re.value(0).toString();
+                QString eTime   = query_re.value(1).toString();
+                if(eTime.isEmpty())
+                {
+                    QString lastTimeStr = eTime.isEmpty()?sTime:eTime;
+                    QDateTime lastPunch(QDate::fromString(today,"yyyy-MM-dd"),QTime::fromString(lastTimeStr,"HH:mm:ss"));
+                    qint64 diffSeconds = lastPunch.secsTo(now);
+                    if(diffSeconds >= 0 && diffSeconds < interval)
+                    {
+                        QString t = QString("请不要重复打卡，%1s后再试").arg(interval);
+                        QMessageBox::warning(this,"提示",t,QMessageBox::Ok);
+                        sp->say(t);
+                        return ;
+                    }
+                }
+                else
+                {
+                    QMessageBox::information(this,"提示","今日打卡已完成",QMessageBox::Ok);
+                    sp->say("已完成今日打卡");
+                }
+                QTime nowTime = QTime::currentTime();
+                if(nowTime <= worktime)
+                {
+                    start_status = "正常";
+                }
+                else
+                {
+                    start_status = "迟到";
+                }
+                if(nowTime >= endtime)
+                {
+                    end_status = "正常";
+                }
+                else
+                {
+                    end_status = "早退";
+                }
+            }
+            ui->label_name->setText(name);
+            ui->label_SN->setText(id);
+            ui->label_department->setText(department);
+            ui->label_similar->setText(QString::number(similarity * 100, 'f', 2) + "%");
+            ui->progressBar_similar->setValue(similarity*100);
+            ui->label_time->setText(QString(QDateTime::currentDateTime().toString("HH:mm:ss")));
+            ui->label_status->setText(start_status);
+        }
+    });
+
     ui->groupBox->setVisible(false);
     ui->groupBox_2->setVisible(false);
     ui->groupBox_3->setVisible(false);
     ui->stackedWidget->setCurrentIndex(0);
 
+    //当部门变化时，更新职位
     QObject::connect(ui->comboBox_department,&QComboBox::currentIndexChanged,this,[&](){
         switch(ui->comboBox_department->currentIndex())
         {
@@ -58,12 +241,6 @@ MainWindow::MainWindow(QWidget *parent)
         }
     });
 
-    camera_list = QMediaDevices::videoInputs();//获取所有的摄像头信息
-    session = new QMediaCaptureSession(this);
-
-    cap = new QImageCapture(this);
-    session->setImageCapture(cap);
-
     //数据库驱动
     database = QSqlDatabase::addDatabase("QSQLITE");
     //设置数据库路径名
@@ -81,6 +258,7 @@ MainWindow::~MainWindow()
     delete ui;
 }
 
+//action:注册信息
 void MainWindow::on_action_registerinfo_triggered()
 {
     ui->stackedWidget->setCurrentIndex(1);
@@ -90,13 +268,14 @@ void MainWindow::on_action_registerinfo_triggered()
 void MainWindow::on_action_cclockin_triggered()
 {
     ui->stackedWidget->setCurrentIndex(2);
+    ui->label_date->setText(QString("       日期：%1").arg(QDateTime::currentDateTime().toString("yyyy-MM-dd")));
+
     QString str = QString("SELECT * FROM TIME_SET WHERE id = 1");
     QSqlQuery query;
     if(query.exec(str))
     {
         if(query.next())
         {
-
             ui->label_start_time->setText(QString("上班时间："+query.value(1).toString()));
             ui->label_endtime->setText(QString("下班时间："+query.value(2).toString()));
             ui->label_intervaltime->setText(QString("打卡间隔："+query.value(3).toString()+"s"));
@@ -108,7 +287,7 @@ void MainWindow::on_action_cclockin_triggered()
     }
 }
 
-
+//action:连接服务器
 void MainWindow::on_action_connectto_triggered()
 {
     if(ui->action_connectto->text() == "连接服务器")
@@ -150,13 +329,13 @@ void MainWindow::on_action_connectto_triggered()
     }
 }
 
-
+//action查看考勤
 void MainWindow::on_action_view_triggered()
 {
     ui->stackedWidget->setCurrentIndex(3);
 }
 
-
+//action：联系管理员
 void MainWindow::on_action_contact_triggered()
 {
     ui->stackedWidget->setCurrentIndex(4);
@@ -218,7 +397,7 @@ void MainWindow::on_pushButton_feedback_clicked()
 //打开摄像头
 void MainWindow::on_pushButton_opencamera_clicked()
 {
-    ca = new QCamera(camera_list[0],this);  //指定摄像头
+    ca = new QCamera(camera_list[1],this);  //指定摄像头
     camera_widget = new QVideoWidget(ui->widget_emcapture);//窗口对象
     camera_widget->resize(ui->widget_emcapture->size());    //设置窗口大小
     camera_widget->show();  //显示窗口
@@ -246,33 +425,8 @@ void MainWindow::on_pushButton_closecamera_clicked()
 //采集人脸
 void MainWindow::on_pushButton_capture_clicked()
 {
+    mode = RegisterMode;
     cap->capture();
-    QObject::connect(cap,&QImageCapture::imageCaptured,this,[this](int id, const QImage &preview){
-
-        QPixmap map = map.fromImage(preview);
-        map = map.scaled(ui->label_pic->size());
-        ui->label_pic->setPixmap(map);
-        //使用QImage构造Mat对象
-        cv::Mat srcData(preview.height(), preview.width(),
-                        CV_8UC4,const_cast<uchar *>(preview.constBits()),
-                        static_cast<size_t>(preview.bytesPerLine()));
-
-        //将四通道图像转为三通道
-        cv::cvtColor(srcData, srcData, cv::COLOR_BGRA2BGR);
-
-        //seetaface的识别处理的数据处理：图像原始数据(Mat)，像素宽度、高度和位数，位数必须是3
-        seetaData.data = srcData.data;
-        seetaData.width = srcData.cols;
-        seetaData.height = srcData.rows;
-        seetaData.channels = srcData.channels();
-
-        //注册人脸，返回注册人脸的id，从0开始
-        face_id = engine->Register(seetaData);
-
-        imagePath = QString("C:/faces/%1.jpg").arg(face_id);
-        preview.save(imagePath, "JPG");
-
-    });
 
     ui->label_capture->setText("√ 人脸信息已采集，请填写员工信息"); //3s后清空
     ui->pushButton_capture->setEnabled(false);
@@ -305,23 +459,22 @@ void MainWindow::on_pushButton_register_clicked()
                         .arg(ui->comboBox_position->currentText())
                         .arg(ui->lineEdit_phone->text())
                       .arg("在职").arg(imagePath);
-    /*注册成功*/
+
     QSqlQuery query;
     if(!query.exec(str))
     {
         QMessageBox::warning(this,"提示","注册失败",QMessageBox::Ok);
         return ;
     }
+    /*注册成功*/
     QString te = QString("注册成功,姓名：%1，工号：%2").arg(ui->lineEdit_name->text()).arg(ui->lineEdit_SN->text());
+    engine->Save("C:/hlp_code/8.QT-pro/FaceRecognition/faces.db");
     ui->label_success->setText(te);
     sp->say(te);
-    timer->start(3000);
-    timer->setInterval(3000);
-    QObject::connect(timer,&QTimer::timeout,this,[&](){
-        ui->label_success->clear();
-        on_pushButton_clearform_clicked();
-        ui->groupBox_2->setVisible(false);
-    });
+    ui->stackedWidget->setCurrentIndex(0);
+
+    ui->label_success->clear();
+    on_pushButton_clearform_clicked();
 }
 
 //清空表单
@@ -349,27 +502,14 @@ void MainWindow::on_pushButton_clearform_clicked()
 //识别打卡
 void MainWindow::on_pushButton_clockin_clicked()
 {
-    int64_t index;
-    float similarity;
-    ca->start();
-    int ret = engine->QueryTop(seetaData,1,&index,&similarity);
-    if(ret < 0)
-    {
-        QMessageBox::warning(this,"提示","识别失败",QMessageBox::Ok);
-    }
-    else
-    {
-        ui->groupBox_3->setVisible(true);
-        qDebug()<<index;
-        qDebug()<<similarity;
-    }
-    ca->stop();
+    mode = ClockInMode;
+    cap->capture();
 }
 
-
+//开始考勤
 void MainWindow::on_pushButton_startclock_clicked()
 {
-    ca = new QCamera(camera_list[0],this);  //指定摄像头
+    ca = new QCamera(camera_list[1],this);  //指定摄像头
     camera_widget = new QVideoWidget(ui->widget_capture_2);//窗口对象
     camera_widget->resize(ui->widget_capture_2->size());    //设置窗口大小
     camera_widget->show();  //显示窗口
@@ -379,7 +519,7 @@ void MainWindow::on_pushButton_startclock_clicked()
     ca->start();
 }
 
-
+//停止考勤
 void MainWindow::on_pushButton_stopclock_clicked()
 {
     ca->stop();

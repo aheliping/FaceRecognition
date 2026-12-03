@@ -13,6 +13,9 @@ qt_add_executable(AdminServer
     mainwindow.ui
     settings.h settings.cpp settings.ui
     login.h login.cpp login.ui
+    editinfo.h editinfo.cpp editinfo.ui
+    delinfo.h delinfo.cpp delinfo.ui
+    editpro.h editpro.cpp editpro.ui
 )
 
 target_link_libraries(AdminServer

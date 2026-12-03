@@ -53,6 +53,18 @@ private slots:
 
     void on_pushButton_default_clicked();
 
+    void on_pushButton_editinfo_clicked();
+
+    void on_pushButton_deleteinfo_clicked();
+
+    void on_pushButton_search_clicked();
+
+    void on_comboBox_status_currentTextChanged(const QString &arg1);
+
+    void on_pushButton_editstatus_clicked();
+
+    void on_pushButton_update_clicked();
+
 private:
     Ui::MainWindow *ui;
     QSqlDatabase sql;

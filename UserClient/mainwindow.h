@@ -79,5 +79,7 @@ private:
     QByteArray m_recvBuf;   //接收缓冲
     SeetaImageData seetaData;
     QString imagePath;
+    enum CaptureMode { RegisterMode, ClockInMode };
+    CaptureMode mode = RegisterMode;
 };
 #endif // MAINWINDOW_H

@@ -15,6 +15,9 @@
 #include <QJsonDocument>
 #include <QJsonObject>
 #include <QTime>
+#include <QFile>
+#include <QFileDialog>
+#include <QTextStream>
 
 MainWindow::MainWindow(QWidget *parent)
     : QMainWindow(parent)
@@ -22,9 +25,19 @@ MainWindow::MainWindow(QWidget *parent)
 {
     ui->setupUi(this);
 
+    QLabel *label = new QLabel(this);
+    label->setText(QString("%1").arg(QDateTime::currentDateTime().toString("yyyy-MM-dd hh:mm:ss")));
+    ui->statusbar->addWidget(label);
+    timer->setInterval(1000);
+    QObject::connect(timer,&QTimer::timeout,this,[label](){
+        label->setText(QString("%1").arg(QDateTime::currentDateTime().toString("yyyy-MM-dd hh:mm:ss")));
+    });
+    timer->start();
+
     ui->stackedWidget->setCurrentIndex(0);
     ui->stackedWidget_2->setCurrentIndex(0);
 
+    //员工信息表
     model = new QStandardItemModel(0,7,this);    //设置0行5列
     model->setHorizontalHeaderLabels({"编号","时间","姓名","部门","问题类型","问题描述","处理状态"});    //设置表头标签
     ui->tableView->setModel(model);    //为tableview设置model
@@ -32,6 +45,15 @@ MainWindow::MainWindow(QWidget *parent)
     QHeaderView *header = ui->tableView->horizontalHeader();
     header->setSectionResizeMode(QHeaderView::Stretch);
     header->setDefaultAlignment(Qt::AlignLeft);
+
+    //员工考勤表
+    model_clock = new QStandardItemModel(0,8,this);
+    model_clock->setHorizontalHeaderLabels({"姓名","工号","部门","日期","上班时间","下班时间","上班状态","下班状态"});
+    ui->tableView_recording->setModel(model_clock);
+    ui->tableView_recording->verticalHeader()->setVisible(false);    //隐藏左侧行数
+    QHeaderView *header1 = ui->tableView_recording->horizontalHeader();
+    header1->setSectionResizeMode(QHeaderView::Stretch);
+    header1->setDefaultAlignment(Qt::AlignLeft);
 
     //添加数据库驱动
     sql = QSqlDatabase::addDatabase("QSQLITE");
@@ -267,6 +289,8 @@ void MainWindow::on_action_manager_triggered()
 void MainWindow::on_action_count_triggered()
 {
     ui->stackedWidget->setCurrentIndex(2);
+    on_pushButton_recount_clicked();
+
 }
 
 //action:考勤时间设置
@@ -380,7 +404,7 @@ void MainWindow::on_pushButton_save_clicked()
     }
 }
 
-//恢复默认
+//恢复默认时间
 void MainWindow::on_pushButton_default_clicked()
 {
     QString str = QString("UPDATE TIME_SET SET work_start = '08:30:00',work_end = '17:30:00',interval = 30 WHERE id = 1");
@@ -503,5 +527,96 @@ void MainWindow::on_pushButton_update_clicked()
         model->setItem(row,6,new QStandardItem(query.value(6).toString()));
         row++;
     }
+}
+
+
+void MainWindow::on_pushButton_recount_clicked()
+{
+    int row = 0;
+    model_clock->removeRows(row,model_clock->rowCount());
+    QString str = QString("SELECT username,userid,department,work_date,start_time,end_time,start_status,end_status FROM TIME_SHEET");
+    QSqlQuery query;
+    if(!query.exec(str))
+    {
+        QMessageBox::warning(this,"提示","查询失败",QMessageBox::Ok);
+        return ;
+    }
+    while(query.next())
+    {
+        model_clock->setItem(row,0,new QStandardItem(query.value(0).toString()));
+        model_clock->setItem(row,1,new QStandardItem(query.value(1).toString()));
+        model_clock->setItem(row,2,new QStandardItem(query.value(2).toString()));
+        model_clock->setItem(row,3,new QStandardItem(query.value(3).toString()));
+        model_clock->setItem(row,4,new QStandardItem(query.value(4).toString()));
+        model_clock->setItem(row,5,new QStandardItem(query.value(5).toString()));
+        model_clock->setItem(row,6,new QStandardItem(query.value(6).toString()));
+        model_clock->setItem(row,7,new QStandardItem(query.value(7).toString()));
+        row++;
+    }
+}
+
+//导出
+void MainWindow::on_pushButton_export_clicked()
+{
+    //弹出文件保存对话框
+    QString fileName = QFileDialog::getSaveFileName(this,"导出员工信息","员工信息.csv","CSV文件(*.CSV)");
+    //取消保存
+    if(fileName.isEmpty())
+        return ;
+    //创建文件
+    QFile file(fileName);
+    //打开文件
+    if(!file.open(QIODevice::WriteOnly | QIODevice::Text))
+    {
+        QMessageBox::warning(this,"导出失败","无法创建文件",QMessageBox::Ok);
+        return ;
+    }
+    //创建文本流
+    QTextStream out(&file);
+
+    //设置UTF-8编码
+#if QT_VERSION >= QT_VERSION_CHECK(6,0,0)
+    out.setEncoding(QStringConverter::Utf8);
+#else
+    out.setCodec("UTF-8");
+#endif
+
+    //添加UTF-8 BOM
+    out << QChar(0xFEFF);
+    //写入 CSV 表头
+    out << "姓名,工号,部门,日期,上班时间,下班时间,上班状态,下班状态,相似度\n";
+
+    //查询数据库
+    QString str = QString("SELECT * FROM TIME_SHEET");
+    QSqlQuery query;
+    if(!query.exec(str))
+    {
+        file.close();
+        QMessageBox::warning(this,"提示","查询失败",QMessageBox::Ok);
+        return ;
+    }
+    while(query.next())
+    {
+        QStringList list;
+        list << query.value(0).toString();
+             query.value(1).toString();
+             query.value(2).toString();
+             query.value(3).toString();
+             query.value(4).toString();
+             query.value(5).toString();
+             query.value(6).toString();
+             query.value(7).toString();
+             query.value(8).toString();
+         // 处理 CSV 特殊字符
+         for (QString &value : list)
+         {
+             value.replace("\"", "\"\"");
+             value = "\"" + value + "\"";
+         }
+
+         out << list.join(",") << "\n";
+    }
+    file.close();
+    QMessageBox::information(this,"提示","导出成功",QMessageBox::Ok);
 }
 

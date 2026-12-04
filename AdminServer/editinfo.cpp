@@ -52,11 +52,11 @@ Editinfo::~Editinfo()
 void Editinfo::on_pushButton_saveedit_clicked()
 {
     QString str;
-    if(ui->checkBox_name->isChecked())  //姓名
+    if(ui->checkBox_name->isChecked() && !ui->checkBox_sex->isChecked() && !ui->checkBox_departpos->isChecked() && !ui->checkBox_phone->isChecked())  //姓名
     {
         if(!ui->lineEdit_ename->text().isEmpty())
         {
-            str = QString("UPDATE STAFF_INFO SET username = '%1' where userid = '%2'")
+            str = QString("UPDATE STAFF_INFO SET username = '%1' WHERE userid = '%2'")
             .arg(ui->lineEdit_ename->text()).arg(ui->lineEdit_eSN->text());
         }
         else
@@ -64,11 +64,12 @@ void Editinfo::on_pushButton_saveedit_clicked()
             QMessageBox::warning(this,"提示","未输入姓名",QMessageBox::Ok);
         }
     }
-    else if(ui->checkBox_sex->isChecked())  //性别
+
+    else if(!ui->checkBox_name->isChecked() && ui->checkBox_sex->isChecked() && !ui->checkBox_departpos->isChecked() && !ui->checkBox_phone->isChecked())  //性别
     {
         if(ui->comboBox_esex->currentText() != "-")
         {
-            str = QString("UPDATE STAFF_INFO SET username = '%1' where userid = '%2'")
+            str = QString("UPDATE STAFF_INFO SET sex = '%1' WHERE userid = '%2'")
             .arg(ui->comboBox_esex->currentText()).arg(ui->lineEdit_eSN->text());
         }
         else
@@ -76,11 +77,12 @@ void Editinfo::on_pushButton_saveedit_clicked()
             QMessageBox::warning(this,"提示","暂未选择性别",QMessageBox::Ok);
         }
     }
-    else if(ui->checkBox_departpos->isChecked())  //部门
+
+    else if(!ui->checkBox_name->isChecked() && !ui->checkBox_sex->isChecked() && ui->checkBox_departpos->isChecked() && !ui->checkBox_phone->isChecked())  //部门
     {
         if(ui->comboBox_edepartment->currentText() != "-")
         {
-            str = QString("UPDATE STAFF_INFO SET department = '%1',position = '%2' where userid = '%3'")
+            str = QString("UPDATE STAFF_INFO SET department = '%1',position = '%2' WHERE userid = '%3'")
             .arg(ui->comboBox_edepartment->currentText()).arg(ui->comboBox_eposition->currentText()).arg(ui->lineEdit_eSN->text());
         }
         else
@@ -89,93 +91,92 @@ void Editinfo::on_pushButton_saveedit_clicked()
         }
     }
 
-    else if(ui->checkBox_phone->isChecked())  //电话
+    else if(!ui->checkBox_name->isChecked() && !ui->checkBox_sex->isChecked() && !ui->checkBox_departpos->isChecked() && ui->checkBox_phone->isChecked())  //电话
     {
         if(!ui->lineEdit_ephone->text().isEmpty())
         {
-            str = QString("UPDATE STAFF_INFO SET phone = '%1' where userid = '%2'")
-            .arg(ui->lineEdit_ephone->text()).arg(ui->lineEdit_eSN->text());
+            str = QString("UPDATE STAFF_INFO SET phone = '%1' WHERE userid = '%2'")
+                    .arg(ui->lineEdit_ephone->text()).arg(ui->lineEdit_eSN->text());
         }
         else
         {
             QMessageBox::warning(this,"提示","电话未填写",QMessageBox::Ok);
         }
     }
-
-    else if(ui->checkBox_name->isChecked() && ui->checkBox_sex->isChecked())
+    else if(ui->checkBox_name->isChecked() && ui->checkBox_sex->isChecked() && !ui->checkBox_departpos->isChecked() && ui->checkBox_phone->isChecked())
     {
-        str = QString("UPDATE STAFF_INFO SET username = '%1', sex = '%2' where userid = '%3'")
+        str = QString("UPDATE STAFF_INFO SET username = '%1', sex = '%2' WHERE userid = '%3'")
         .arg(ui->lineEdit_ename->text())
             .arg(ui->comboBox_esex->currentText())
             .arg(ui->lineEdit_eSN->text());
     }
-    else if(ui->checkBox_name->isChecked() && ui->checkBox_departpos->isChecked())
+    else if(ui->checkBox_name->isChecked() && !ui->checkBox_sex->isChecked() && ui->checkBox_departpos->isChecked() && !ui->checkBox_phone->isChecked())
     {
-        str = QString("UPDATE STAFF_INFO SET username = '%1', department = '%2', position = '%3' where userid = '%4'")
+        str = QString("UPDATE STAFF_INFO SET username = '%1', department = '%2', position = '%3' WHERE userid = '%4'")
         .arg(ui->lineEdit_ename->text())
             .arg(ui->comboBox_edepartment->currentText())
             .arg(ui->comboBox_eposition->currentText())
             .arg(ui->lineEdit_eSN->text());
     }
-    else if(ui->checkBox_name->isChecked() && ui->checkBox_phone->isChecked())
+    else if(ui->checkBox_name->isChecked() && !ui->checkBox_sex->isChecked() && !ui->checkBox_departpos->isChecked() && ui->checkBox_phone->isChecked())
     {
-        str = QString("UPDATE STAFF_INFO SET username = '%1', phone = '%2' where userid = '%3'")
+        str = QString("UPDATE STAFF_INFO SET username = '%1', phone = '%2' WHERE userid = '%3'")
         .arg(ui->lineEdit_ename->text())
             .arg(ui->lineEdit_ephone->text())
             .arg(ui->lineEdit_eSN->text());
     }
-    else if(ui->checkBox_sex->isChecked() && ui->checkBox_departpos->isChecked())
+    else if(!ui->checkBox_name->isChecked() && ui->checkBox_sex->isChecked() && ui->checkBox_departpos->isChecked() && !ui->checkBox_phone->isChecked())
     {
-        str = QString("UPDATE STAFF_INFO SET sex = '%1', department = '%2', position = '%3' where userid = '%4'")
+        str = QString("UPDATE STAFF_INFO SET sex = '%1', department = '%2', position = '%3' WHERE userid = '%4'")
         .arg(ui->comboBox_esex->currentText())
             .arg(ui->comboBox_edepartment->currentText())
             .arg(ui->comboBox_eposition->currentText())
             .arg(ui->lineEdit_eSN->text());
     }
-    else if(ui->checkBox_sex->isChecked() && ui->checkBox_phone->isChecked())
+    else if(!ui->checkBox_name->isChecked() && ui->checkBox_sex->isChecked() && !ui->checkBox_departpos->isChecked() && ui->checkBox_phone->isChecked())
     {
-        str = QString("UPDATE STAFF_INFO SET sex = '%1', phone = '%2' where userid = '%3'")
+        str = QString("UPDATE STAFF_INFO SET sex = '%1', phone = '%2' WHERE userid = '%3'")
         .arg(ui->comboBox_esex->currentText())
             .arg(ui->lineEdit_ephone->text())
             .arg(ui->lineEdit_eSN->text());
     }
-    else if(ui->checkBox_departpos->isChecked() && ui->checkBox_phone->isChecked())
+    else if(!ui->checkBox_name->isChecked() && !ui->checkBox_sex->isChecked() && ui->checkBox_departpos->isChecked() && ui->checkBox_phone->isChecked())
     {
-        str = QString("UPDATE STAFF_INFO SET department = '%1', position = '%2', phone = '%3' where userid = '%4'")
+        str = QString("UPDATE STAFF_INFO SET department = '%1', position = '%2', phone = '%3' WHERE userid = '%4'")
         .arg(ui->comboBox_edepartment->currentText())
             .arg(ui->comboBox_eposition->currentText())
             .arg(ui->lineEdit_ephone->text())
             .arg(ui->lineEdit_eSN->text());
     }
-    else if(ui->checkBox_name->isChecked() && ui->checkBox_sex->isChecked() && ui->checkBox_departpos->isChecked())
+    else if(ui->checkBox_name->isChecked() && ui->checkBox_sex->isChecked() && ui->checkBox_departpos->isChecked() && !ui->checkBox_phone->isChecked())
     {
-        str = QString("UPDATE STAFF_INFO SET username = '%1', sex = '%2', department = '%3', position = '%4' where userid = '%5'")
+        str = QString("UPDATE STAFF_INFO SET username = '%1', sex = '%2', department = '%3', position = '%4' WHERE userid = '%5'")
         .arg(ui->lineEdit_ename->text())
             .arg(ui->comboBox_esex->currentText())
             .arg(ui->comboBox_edepartment->currentText())
             .arg(ui->comboBox_eposition->currentText())
             .arg(ui->lineEdit_eSN->text());
     }
-    else if(ui->checkBox_name->isChecked() && ui->checkBox_sex->isChecked() && ui->checkBox_phone->isChecked())
+    else if(ui->checkBox_name->isChecked() && ui->checkBox_sex->isChecked() && !ui->checkBox_departpos->isChecked() && ui->checkBox_phone->isChecked())
     {
-        str = QString("UPDATE STAFF_INFO SET username = '%1', sex = '%2', phone = '%3' where userid = '%4'")
+        str = QString("UPDATE STAFF_INFO SET username = '%1', sex = '%2', phone = '%3' WHERE userid = '%4'")
         .arg(ui->lineEdit_ename->text())
             .arg(ui->comboBox_esex->currentText())
             .arg(ui->lineEdit_ephone->text())
             .arg(ui->lineEdit_eSN->text());
     }
-    else if(ui->checkBox_name->isChecked() && ui->checkBox_departpos->isChecked() && ui->checkBox_phone->isChecked())
+    else if(ui->checkBox_name->isChecked() && !ui->checkBox_sex->isChecked() && ui->checkBox_departpos->isChecked() && ui->checkBox_phone->isChecked())
     {
-        str = QString("UPDATE STAFF_INFO SET username = '%1', department = '%2', position = '%3', phone = '%4' where userid = '%5'")
+        str = QString("UPDATE STAFF_INFO SET username = '%1', department = '%2', position = '%3', phone = '%4' WHERE userid = '%5'")
         .arg(ui->lineEdit_ename->text())
             .arg(ui->comboBox_edepartment->currentText())
             .arg(ui->comboBox_eposition->currentText())
             .arg(ui->lineEdit_ephone->text())
             .arg(ui->lineEdit_eSN->text());
     }
-    else if(ui->checkBox_sex->isChecked() && ui->checkBox_departpos->isChecked() && ui->checkBox_phone->isChecked())
+    else if(!ui->checkBox_name->isChecked() && ui->checkBox_sex->isChecked() && ui->checkBox_departpos->isChecked() && ui->checkBox_phone->isChecked())
     {
-        str = QString("UPDATE STAFF_INFO SET sex = '%1', department = '%2', position = '%3', phone = '%4' where userid = '%5'")
+        str = QString("UPDATE STAFF_INFO SET sex = '%1', department = '%2', position = '%3', phone = '%4' WHERE userid = '%5'")
         .arg(ui->comboBox_esex->currentText())
             .arg(ui->comboBox_edepartment->currentText())
             .arg(ui->comboBox_eposition->currentText())
@@ -184,7 +185,7 @@ void Editinfo::on_pushButton_saveedit_clicked()
     }
     else if(ui->checkBox_name->isChecked() && ui->checkBox_sex->isChecked() && ui->checkBox_departpos->isChecked() && ui->checkBox_phone->isChecked())
     {
-        str = QString("UPDATE STAFF_INFO SET username = '%1', sex = '%2', department = '%3', position = '%4', phone = '%5' where userid = '%6'")
+        str = QString("UPDATE STAFF_INFO SET username = '%1', sex = '%2', department = '%3', position = '%4', phone = '%5' WHERE userid = '%6'")
         .arg(ui->lineEdit_ename->text())
             .arg(ui->comboBox_esex->currentText())
             .arg(ui->comboBox_edepartment->currentText())

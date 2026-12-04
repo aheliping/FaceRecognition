@@ -74,6 +74,8 @@ private slots:
 
     void on_pushButton_checkout_clicked();
 
+    void on_pushButton_exportinfo_clicked();
+
 private:
     Ui::MainWindow *ui;
     QSqlDatabase sql;

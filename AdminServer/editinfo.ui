@@ -48,7 +48,7 @@
   <widget class="QLineEdit" name="lineEdit_eSN">
    <property name="geometry">
     <rect>
-     <x>200</x>
+     <x>210</x>
      <y>70</y>
      <width>161</width>
      <height>31</height>
@@ -86,7 +86,7 @@
     <rect>
      <x>130</x>
      <y>220</y>
-     <width>60</width>
+     <width>141</width>
      <height>31</height>
     </rect>
    </property>
@@ -110,7 +110,7 @@
   <widget class="QLineEdit" name="lineEdit_ename">
    <property name="geometry">
     <rect>
-     <x>200</x>
+     <x>210</x>
      <y>120</y>
      <width>161</width>
      <height>31</height>
@@ -120,7 +120,7 @@
   <widget class="QComboBox" name="comboBox_esex">
    <property name="geometry">
     <rect>
-     <x>200</x>
+     <x>210</x>
      <y>170</y>
      <width>161</width>
      <height>31</height>
@@ -145,7 +145,7 @@
   <widget class="QComboBox" name="comboBox_edepartment">
    <property name="geometry">
     <rect>
-     <x>200</x>
+     <x>210</x>
      <y>220</y>
      <width>161</width>
      <height>31</height>
@@ -185,7 +185,7 @@
   <widget class="QComboBox" name="comboBox_eposition">
    <property name="geometry">
     <rect>
-     <x>200</x>
+     <x>210</x>
      <y>270</y>
      <width>161</width>
      <height>31</height>
@@ -195,7 +195,7 @@
   <widget class="QLineEdit" name="lineEdit_ephone">
    <property name="geometry">
     <rect>
-     <x>200</x>
+     <x>210</x>
      <y>320</y>
      <width>161</width>
      <height>31</height>
@@ -205,7 +205,7 @@
   <widget class="QPushButton" name="pushButton_saveedit">
    <property name="geometry">
     <rect>
-     <x>120</x>
+     <x>130</x>
      <y>370</y>
      <width>71</width>
      <height>31</height>
@@ -218,7 +218,7 @@
   <widget class="QPushButton" name="pushButton_canceledit">
    <property name="geometry">
     <rect>
-     <x>300</x>
+     <x>310</x>
      <y>370</y>
      <width>71</width>
      <height>31</height>

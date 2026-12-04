@@ -166,6 +166,7 @@ void MainWindow::setControlsEnabled2(bool enabled)
     ui->action_usersetting->setEnabled(enabled);
     ui->action_emhelp->setEnabled(enabled);
 }
+
 /*为6个action选择对应的界面*/
 //action：登录
 void MainWindow::on_action_login_triggered()
@@ -292,12 +293,6 @@ void MainWindow::on_action_serversetting_triggered()
     }
 }
 
-//action：用户设置
-void MainWindow::on_action_usersetting_triggered()
-{
-    ui->stackedWidget->setCurrentIndex(4);
-}
-
 //action：员工管理
 void MainWindow::on_action_manager_triggered()
 {
@@ -305,120 +300,67 @@ void MainWindow::on_action_manager_triggered()
     on_pushButton_refresh_clicked();
 }
 
-//action：报表统计
-void MainWindow::on_action_count_triggered()
+//编辑员工信息
+void MainWindow::on_pushButton_editinfo_clicked()
 {
-    ui->stackedWidget->setCurrentIndex(2);
-    on_pushButton_recount_clicked();
-
+    Editinfo *ei = new Editinfo(this);
+    ei->exec();
 }
 
-//action:考勤时间设置
-void MainWindow::on_action_timesetting_triggered()
+//删除员工信息
+void MainWindow::on_pushButton_deleteinfo_clicked()
 {
-    ui->stackedWidget->setCurrentIndex(3);
-    QString str = QString("SELECT work_start, work_end, interval FROM TIME_SET WHERE id = 1");
+    Delinfo *di = new Delinfo(this);
+    di->exec();
+}
+
+//搜索员工信息
+void MainWindow::on_pushButton_search_clicked()
+{
+    QString sql;
     QSqlQuery query;
-    if(!query.exec(str))
+
+    if(ui->checkBox_sn->isChecked() && !ui->checkBox_depart->isChecked())
     {
-        QMessageBox::warning(this,"提示","未查询到考勤时间",QMessageBox::Ok);
+        sql = QString("SELECT * FROM STAFF_INFO WHERE userid = '%1'").arg(ui->lineEdit_sn->text());
+    }
+    else if(!ui->checkBox_sn->isChecked() && ui->checkBox_depart->isChecked())
+    {
+        sql = QString("SELECT * FROM STAFF_INFO WHERE department = '%1'").arg(ui->comboBox_depart->currentText());
+    }
+    else if(ui->checkBox_sn->isChecked() && ui->checkBox_depart->isChecked())
+    {
+        sql = QString("SELECT * FROM STAFF_INFO WHERE userid = '%1' and department = '%2'")
+        .arg(ui->lineEdit_sn->text()).arg(ui->comboBox_depart->currentText());
+    }
+    else
+    {
+        QMessageBox::warning(this,"提示","请选择搜索方式ID/部门",QMessageBox::Ok);
         return ;
     }
-    if(query.next())
+    if(!query.exec(sql))
     {
-        ui->timeEdit_start->setTime(query.value(0).toTime());
-        ui->timeEdit_end->setTime(query.value(1).toTime());
-        ui->spinBox_interval->setValue(query.value(2).toInt());
-    }
-}
-
-//action:员工反馈
-void MainWindow::on_action_emhelp_triggered()
-{
-    ui->stackedWidget->setCurrentIndex(5);
-    on_pushButton_update_clicked();
-}
-
-//添加管理员，将stackedWidget设置成第一个页面
-void MainWindow::on_pushButton_addadmin_clicked()
-{
-    ui->stackedWidget_2->setCurrentIndex(1);
-}
-
-//删除管理员
-void MainWindow::on_pushButton_deleteadmin_clicked()
-{
-    ui->comboBox_admin->clear();
-    ui->stackedWidget_2->setCurrentIndex(2);
-    QString str = QString("SELECT username FROM ADMIN_INFO");
-    QSqlQuery query;
-    if(!query.exec(str))
-    {
-        QMessageBox::warning(this,"提示","查询失败",QMessageBox::Ok);
+        QMessageBox::warning(this,"提示","未查询到相关信息",QMessageBox::Ok);
         return ;
     }
+    ui->tableWidget_eminfo->setRowCount(0);
     while(query.next())
     {
-        ui->comboBox_admin->addItem(query.value(0).toString());
+        int row = ui->tableWidget_eminfo->rowCount();
+        ui->tableWidget_eminfo->insertRow(row);    //插入行
+        ui->tableWidget_eminfo->setItem(row,0,new QTableWidgetItem(query.value(0).toString()));    //在插入行的第0列插入数据
+        ui->tableWidget_eminfo->setItem(row,1,new QTableWidgetItem(query.value(1).toString()));
+        ui->tableWidget_eminfo->setItem(row,2,new QTableWidgetItem(query.value(2).toString()));
+        ui->tableWidget_eminfo->setItem(row,3,new QTableWidgetItem(query.value(3).toString()));
+        ui->tableWidget_eminfo->setItem(row,4,new QTableWidgetItem(query.value(4).toString()));
+        ui->tableWidget_eminfo->setItem(row,5,new QTableWidgetItem(query.value(5).toString()));
+        ui->tableWidget_eminfo->setItem(row,6,new QTableWidgetItem(query.value(6).toString()));
+        ui->tableWidget_eminfo->setItem(row,7,new QTableWidgetItem(query.value(7).toString()));
+        ui->label_count->setText(QString("总计：%1 名员工").arg(ui->tableWidget_eminfo->rowCount()));
     }
 }
 
-//添加管理员信息到数据库
-void MainWindow::on_pushButton_ensure_clicked()
-{
-    QCryptographicHash hash(QCryptographicHash::Md5);
-    QString password = ui->lineEdit_passwd->text();
-    hash.addData(password.toUtf8());
-    password = hash.result().toHex();
-
-    QString str = QString("INSERT INTO ADMIN_INFO VALUES('%1','%2')")
-                      .arg(ui->lineEdit_username->text()).arg(password);
-    QSqlQuery query;
-    if(!query.exec(str))
-    {
-        QMessageBox::warning(this,"提示","添加失败，已存在该管理员信息，请重新输入",QMessageBox::Ok);
-        ui->lineEdit_username->clear();
-        ui->lineEdit_passwd->clear();
-    }
-    else
-    {
-        QMessageBox::information(this,"提示","添加成功",QMessageBox::Ok);
-    }
-}
-
-//删除管理员按钮
-void MainWindow::on_pushButton_del_clicked()
-{
-    if(ui->comboBox_admin->currentText() == "admin")
-    {
-        QMessageBox::warning(this,"删除失败","admin用户不能删除",QMessageBox::Ok);
-    }
-    else
-    {
-        QString str = QString("DELETE FROM ADMIN_INFO WHERE username = '%1'").arg(ui->comboBox_admin->currentText());
-        QSqlQuery query;
-        if(!query.exec(str))
-        {
-            QMessageBox::warning(this,"提示","删除失败",QMessageBox::Ok);
-            return ;
-        }
-        QMessageBox::information(this,"提示","删除成功",QMessageBox::Ok);
-        ui->comboBox_admin->clear();
-        QString str_sl = QString("SELECT username FROM ADMIN_INFO");
-        QSqlQuery query_sl;
-        if(!query_sl.exec(str_sl))
-        {
-            QMessageBox::warning(this,"提示","查询失败",QMessageBox::Ok);
-            return ;
-        }
-        while(query_sl.next())
-        {
-            ui->comboBox_admin->addItem(query.value(0).toString());
-        }
-    }
-}
-
-//刷新
+//员工管理界面的刷新按钮
 void MainWindow::on_pushButton_refresh_clicked()
 {
     ui->tableWidget_eminfo->setRowCount(0);
@@ -443,174 +385,83 @@ void MainWindow::on_pushButton_refresh_clicked()
         ui->tableWidget_eminfo->setItem(row,7,new QTableWidgetItem(query.value(7).toString()));
         ui->label_count->setText(QString("总计：%1 名员工").arg(ui->tableWidget_eminfo->rowCount()));
     }
-
 }
 
-//保存设置工作时间
-void MainWindow::on_pushButton_save_clicked()
+//员工管理界面：导出员工信息
+void MainWindow::on_pushButton_exportinfo_clicked()
 {
-    QString str = QString("UPDATE TIME_SET SET work_start = '%1', work_end = '%2',interval = %3 WHERE id = %4")
-                      .arg(ui->timeEdit_start->time().toString("HH:mm:ss"))
-                        .arg(ui->timeEdit_end->time().toString("HH:mm:ss"))
-                        .arg(ui->spinBox_interval->value())
-                      .arg(1);
-    QSqlQuery query;
-    if(!query.exec(str))
+    //弹出文件保存对话框
+    QString fileName = QFileDialog::getSaveFileName(this,"导出员工信息",QString("%1.csv").arg(QDateTime::currentDateTime().toString("yyyy-MM-dd_HH-mm-ss")),"CSV文件(*.CSV)");
+    //取消保存
+    if(fileName.isEmpty())
+        return ;
+    //创建文件
+    QFile file(fileName);
+    //打开文件
+    if(!file.open(QIODevice::WriteOnly | QIODevice::Text))
     {
-        QMessageBox::warning(this,"提示","保存失败",QMessageBox::Ok);
+        QMessageBox::warning(this,"导出失败","无法创建文件",QMessageBox::Ok);
         return ;
     }
-    QMessageBox::warning(this,"提示","保存成功",QMessageBox::Ok);
-    QString str2 = QString("SELECT work_start,work_end,interval FROM TIME_SET WHERE id = 1");
-    if(query.exec(str2))
+    //创建文本流
+    QTextStream out(&file);
+
+    //设置UTF-8编码
+#if QT_VERSION >= QT_VERSION_CHECK(6,0,0)
+    out.setEncoding(QStringConverter::Utf8);
+#else
+    out.setCodec("UTF-8");
+#endif
+
+    //添加UTF-8 BOM
+    out << QChar(0xFEFF);
+
+    //取出当前表格的模型
+    QAbstractItemModel *tableModel = ui->tableWidget_eminfo->model();
+    if(!tableModel)
     {
-        if(query.next())
+        file.close();
+        QMessageBox::warning(this,"提示","表格没有数据",QMessageBox::Ok);
+        return ;
+    }
+
+    //CSV字段转义
+    auto csvField = [](QString value)
+    {
+        value.replace("\"","\"\"");
+        return "\"" + value + "\"";
+    };
+
+    //写表头
+    QStringList headers;
+    for(int col = 0;col < tableModel->columnCount();++col)
+    {
+        headers << csvField(tableModel->headerData(col,Qt::Horizontal).toString());
+    }
+    out << headers.join(",")<<"\n";
+
+    //写当前表格的每一行
+    for(int row = 0;row < tableModel->rowCount();++row)
+    {
+        if(ui->tableView_recording->isRowHidden(row))
+            continue;
+        QStringList fields;
+        for(int col = 0;col < tableModel->columnCount();++col)
         {
-            ui->timeEdit_start->setTime(query.value(0).toTime());
-            ui->timeEdit_end->setTime(query.value(1).toTime());
-            ui->spinBox_interval->setValue(query.value(2).toInt());
+            QModelIndex index = tableModel->index(row,col);
+            fields << csvField(tableModel->data(index,Qt::DisplayRole).toString());
         }
+        out << fields.join(",") << "\n";
     }
+    file.close();
+    QMessageBox::information(this,"提示","导出成功",QMessageBox::Ok);
 }
 
-//恢复默认时间
-void MainWindow::on_pushButton_default_clicked()
+//action：报表统计
+void MainWindow::on_action_count_triggered()
 {
-    QMessageBox::StandardButton reply = QMessageBox::question(this,"确认恢复","是否确认恢复默认?",QMessageBox::Yes | QMessageBox::No,QMessageBox::No);
-    if(reply != QMessageBox::Yes)
-    {
-        return ;
-    }
-    QString str = QString("UPDATE TIME_SET SET work_start = '08:30:00',work_end = '17:30:00',interval = 30 WHERE id = 1");
-    QSqlQuery query;
-    if(!query.exec(str))
-    {
-        QMessageBox::warning(this,"提示","恢复默认失败",QMessageBox::Ok);
-        return ;
-    }
-
-
-    QString str2 = QString("SELECT work_start,work_end,interval FROM TIME_SET WHERE id = 1");
-    QSqlQuery query2;
-    if(!query2.exec(str2))
-    {
-        QMessageBox::warning(this,"提示","查询失败",QMessageBox::Ok);
-        return ;
-    }
-    if(query2.next())
-    {
-        ui->timeEdit_start->setTime(query2.value(0).toTime());
-        ui->timeEdit_end->setTime(query2.value(1).toTime());
-        ui->spinBox_interval->setValue(query2.value(2).toInt());
-    }
-    QMessageBox::information(this,"提示","恢复默认成功",QMessageBox::Ok);
-}
-
-//编辑信息
-void MainWindow::on_pushButton_editinfo_clicked()
-{
-    Editinfo *ei = new Editinfo(this);
-    ei->exec();
-}
-
-//删除信息
-void MainWindow::on_pushButton_deleteinfo_clicked()
-{
-    Delinfo *di = new Delinfo(this);
-    di->exec();
-}
-
-//搜索信息
-void MainWindow::on_pushButton_search_clicked()
-{
-    QString sql;
-    QSqlQuery query;
-
-    if(ui->checkBox_sn->isChecked())
-    {
-        sql = QString("SELECT * FROM STAFF_INFO WHERE userid = '%1'").arg(ui->lineEdit_sn->text());
-    }
-    else if(ui->checkBox_depart->isChecked())
-    {
-        sql = QString("SELECT * FROM STAFF_INFO WHERE department = '%1'").arg(ui->comboBox_depart->currentText());
-    }
-    else if(ui->checkBox_sn->isChecked() && ui->checkBox_depart->isChecked())
-    {
-        sql = QString("SELECT * FROM STAFF_INFO WHERE userid = '%1' and department = '%2'")
-                  .arg(ui->lineEdit_sn->text()).arg(ui->comboBox_depart->currentText());
-    }
-    else
-    {
-        QMessageBox::warning(this,"提示","请选择搜索方式ID/部门",QMessageBox::Ok);
-        return ;
-    }
-    if(!query.exec(sql))
-    {
-        QMessageBox::warning(this,"提示","未查询到相关信息",QMessageBox::Ok);
-    }
-    else
-    {
-        QMessageBox::information(this,"提示","查询成功",QMessageBox::Ok);
-    }
-}
-
-//员工反馈界面的下拉框变化时处理
-void MainWindow::on_comboBox_status_currentTextChanged(const QString &arg1)
-{
-    int row = 0;
-    model->removeRows(row,model->rowCount());
-    QString str = QString("SELECT * FROM QUESTION_SHEET WHERE status = '%1'").arg(arg1);
-    QSqlQuery query;
-    if(!query.exec(str))
-    {
-        QMessageBox::warning(this,"提示","查询失败");
-        return ;
-    }
-    while(query.next())
-    {
-        model->setItem(row,0,new QStandardItem(query.value(0).toString()));
-        model->setItem(row,1,new QStandardItem(query.value(1).toString()));
-        model->setItem(row,2,new QStandardItem(query.value(2).toString()));
-        model->setItem(row,3,new QStandardItem(query.value(3).toString()));
-        model->setItem(row,4,new QStandardItem(query.value(4).toString()));
-        model->setItem(row,5,new QStandardItem(query.value(5).toString()));
-        model->setItem(row,6,new QStandardItem(query.value(6).toString()));
-        model->setItem(row,7,new QStandardItem(query.value(7).toString()));
-        row++;
-    }
-}
-
-//变更反馈处理状态
-void MainWindow::on_pushButton_editstatus_clicked()
-{
-    Editpro *ep = new Editpro(this);
-    ep->exec();
-}
-
-//员工反馈界面的刷新按钮
-void MainWindow::on_pushButton_update_clicked()
-{
-    int row = 0;
-    model->removeRows(row,model->rowCount());
-    QString str = QString("SELECT * FROM QUESTION_SHEET");
-    QSqlQuery query;
-    if(!query.exec(str))
-    {
-        QMessageBox::warning(this,"提示","刷新失败",QMessageBox::Ok);
-        return ;
-    }
-    while(query.next())
-    {
-        model->setItem(row,0,new QStandardItem(query.value(0).toString()));
-        model->setItem(row,1,new QStandardItem(query.value(1).toString()));
-        model->setItem(row,2,new QStandardItem(query.value(2).toString()));
-        model->setItem(row,3,new QStandardItem(query.value(3).toString()));
-        model->setItem(row,4,new QStandardItem(query.value(4).toString()));
-        model->setItem(row,5,new QStandardItem(query.value(5).toString()));
-        model->setItem(row,6,new QStandardItem(query.value(6).toString()));
-        model->setItem(row,7,new QStandardItem(query.value(7).toString()));
-        row++;
-    }
+    ui->stackedWidget->setCurrentIndex(2);
+    on_pushButton_recount_clicked();
 }
 
 //报表统计界面的刷新按钮
@@ -709,12 +560,10 @@ void MainWindow::on_pushButton_export_clicked()
     QMessageBox::information(this,"提示","导出成功",QMessageBox::Ok);
 }
 
-//报表统计界面的查询
+//报表统计界面：查询员工考勤记录
 void MainWindow::on_pushButton_checkout_clicked()
 {
     QString str;
-    int row = 0;
-    model_clock->removeRows(row,model_clock->rowCount());
     if(ui->checkBox_cname->isChecked())
     {
         str = QString("SELECT * FROM TIME_SHEET WHERE username = '%1'").arg(ui->lineEdit_cname->text());
@@ -730,7 +579,7 @@ void MainWindow::on_pushButton_checkout_clicked()
     else if(ui->checkBox_cname->isChecked() && ui->checkBox_cdate->isChecked())
     {
         str = QString("SELECT * FROM TIME_SHEET WHERE username = '%1' AND work_date = '%2'")
-                        .arg(ui->lineEdit_cname->text()).arg(ui->dateEdit_cdate->date().toString("yyyy-MM-dd"));
+        .arg(ui->lineEdit_cname->text()).arg(ui->dateEdit_cdate->date().toString("yyyy-MM-dd"));
     }
     else if(ui->checkBox_cname->isChecked() && ui->checkBox_cdepartment->isChecked())
     {
@@ -745,7 +594,8 @@ void MainWindow::on_pushButton_checkout_clicked()
     else if(ui->checkBox_cname->isChecked() && ui->checkBox_cdate->isChecked() && ui->checkBox_cdepartment->isChecked())
     {
         str = QString("SELECT * FROM TIME_SHEET WHERE username = '%1' AND work_date = '%2' AND department = '%3'")
-                  .arg(ui->lineEdit_cname->text()).arg(ui->dateEdit_cdate->date().toString("yyyy-MM-dd")).arg(ui->comboBox_cdepartment->currentText());
+        .arg(ui->lineEdit_cname->text()).arg(ui->dateEdit_cdate->date().toString("yyyy-MM-dd"))
+            .arg(ui->comboBox_cdepartment->currentText());
     }
     else
     {
@@ -758,6 +608,8 @@ void MainWindow::on_pushButton_checkout_clicked()
         QMessageBox::warning(this,"提示","查询失败",QMessageBox::Ok);
         return ;
     }
+    int row = 0;
+    model_clock->removeRows(row,model_clock->rowCount());
     while(query.next())
     {
         model_clock->setItem(row,0,new QStandardItem(query.value(0).toString()));
@@ -772,3 +624,239 @@ void MainWindow::on_pushButton_checkout_clicked()
     }
 }
 
+//action:考勤时间设置
+void MainWindow::on_action_timesetting_triggered()
+{
+    ui->stackedWidget->setCurrentIndex(3);
+    QString str = QString("SELECT work_start, work_end, interval FROM TIME_SET WHERE id = 1");
+    QSqlQuery query;
+    if(!query.exec(str))
+    {
+        QMessageBox::warning(this,"提示","未查询到考勤时间",QMessageBox::Ok);
+        return ;
+    }
+    if(query.next())
+    {
+        ui->timeEdit_start->setTime(query.value(0).toTime());
+        ui->timeEdit_end->setTime(query.value(1).toTime());
+        ui->spinBox_interval->setValue(query.value(2).toInt());
+    }
+}
+
+//保存设置工作时间
+void MainWindow::on_pushButton_save_clicked()
+{
+    QString str = QString("UPDATE TIME_SET SET work_start = '%1', work_end = '%2',interval = %3 WHERE id = %4")
+    .arg(ui->timeEdit_start->time().toString("HH:mm:ss"))
+        .arg(ui->timeEdit_end->time().toString("HH:mm:ss"))
+        .arg(ui->spinBox_interval->value())
+        .arg(1);
+    QSqlQuery query;
+    if(!query.exec(str))
+    {
+        QMessageBox::warning(this,"提示","保存失败",QMessageBox::Ok);
+        return ;
+    }
+    QMessageBox::warning(this,"提示","保存成功",QMessageBox::Ok);
+    QString str2 = QString("SELECT work_start,work_end,interval FROM TIME_SET WHERE id = 1");
+    if(query.exec(str2))
+    {
+        if(query.next())
+        {
+            ui->timeEdit_start->setTime(query.value(0).toTime());
+            ui->timeEdit_end->setTime(query.value(1).toTime());
+            ui->spinBox_interval->setValue(query.value(2).toInt());
+        }
+    }
+}
+
+//恢复默认时间
+void MainWindow::on_pushButton_default_clicked()
+{
+    QMessageBox::StandardButton reply = QMessageBox::question(this,"确认恢复","是否确认恢复默认?",QMessageBox::Yes | QMessageBox::No,QMessageBox::No);
+    if(reply != QMessageBox::Yes)
+    {
+        return ;
+    }
+    QString str = QString("UPDATE TIME_SET SET work_start = '08:30:00',work_end = '17:30:00',interval = 30 WHERE id = 1");
+    QSqlQuery query;
+    if(!query.exec(str))
+    {
+        QMessageBox::warning(this,"提示","恢复默认失败",QMessageBox::Ok);
+        return ;
+    }
+
+
+    QString str2 = QString("SELECT work_start,work_end,interval FROM TIME_SET WHERE id = 1");
+    QSqlQuery query2;
+    if(!query2.exec(str2))
+    {
+        QMessageBox::warning(this,"提示","查询失败",QMessageBox::Ok);
+        return ;
+    }
+    if(query2.next())
+    {
+        ui->timeEdit_start->setTime(query2.value(0).toTime());
+        ui->timeEdit_end->setTime(query2.value(1).toTime());
+        ui->spinBox_interval->setValue(query2.value(2).toInt());
+    }
+    QMessageBox::information(this,"提示","恢复默认成功",QMessageBox::Ok);
+}
+
+//action：用户设置
+void MainWindow::on_action_usersetting_triggered()
+{
+    ui->stackedWidget->setCurrentIndex(4);
+}
+
+//添加管理员，将stackedWidget设置成第一个页面
+void MainWindow::on_pushButton_addadmin_clicked()
+{
+    ui->stackedWidget_2->setCurrentIndex(1);
+}
+
+//删除管理员
+void MainWindow::on_pushButton_deleteadmin_clicked()
+{
+    ui->comboBox_admin->clear();
+    ui->stackedWidget_2->setCurrentIndex(2);
+    QString str = QString("SELECT username FROM ADMIN_INFO");
+    QSqlQuery query;
+    if(!query.exec(str))
+    {
+        QMessageBox::warning(this,"提示","查询失败",QMessageBox::Ok);
+        return ;
+    }
+    while(query.next())
+    {
+        ui->comboBox_admin->addItem(query.value(0).toString());
+    }
+}
+
+//添加管理员信息到数据库
+void MainWindow::on_pushButton_ensure_clicked()
+{
+    QCryptographicHash hash(QCryptographicHash::Md5);
+    QString password = ui->lineEdit_passwd->text();
+    hash.addData(password.toUtf8());
+    password = hash.result().toHex();
+
+    QString str = QString("INSERT INTO ADMIN_INFO VALUES('%1','%2')")
+                      .arg(ui->lineEdit_username->text()).arg(password);
+    QSqlQuery query;
+    if(!query.exec(str))
+    {
+        QMessageBox::warning(this,"提示","添加失败，已存在该管理员信息，请重新输入",QMessageBox::Ok);
+        ui->lineEdit_username->clear();
+        ui->lineEdit_passwd->clear();
+    }
+    else
+    {
+        QMessageBox::information(this,"提示","添加成功",QMessageBox::Ok);
+    }
+}
+
+//删除管理员按钮
+void MainWindow::on_pushButton_del_clicked()
+{
+    if(ui->comboBox_admin->currentText() == "admin")
+    {
+        QMessageBox::warning(this,"删除失败","admin用户不能删除",QMessageBox::Ok);
+    }
+    else
+    {
+        QMessageBox::StandardButton reply = QMessageBox::question(this,"确认删除",QString("确认删除管理员%1吗?").arg(ui->comboBox_admin->currentText()),
+                                                                  QMessageBox::Yes | QMessageBox::No,QMessageBox::No);
+        if(reply != QMessageBox::Yes)
+        {
+            return ;
+        }
+        QString str = QString("DELETE FROM ADMIN_INFO WHERE username = '%1'").arg(ui->comboBox_admin->currentText());
+        QSqlQuery query;
+        if(!query.exec(str))
+        {
+            QMessageBox::warning(this,"提示","删除失败",QMessageBox::Ok);
+            return ;
+        }
+        QMessageBox::information(this,"提示","删除成功",QMessageBox::Ok);
+        ui->comboBox_admin->clear();
+        QString str_sl = QString("SELECT username FROM ADMIN_INFO");
+        QSqlQuery query_sl;
+        if(!query_sl.exec(str_sl))
+        {
+            QMessageBox::warning(this,"提示","查询失败",QMessageBox::Ok);
+            return ;
+        }
+        while(query_sl.next())
+        {
+            ui->comboBox_admin->addItem(query_sl.value(0).toString());
+        }
+    }
+}
+
+//action:员工反馈
+void MainWindow::on_action_emhelp_triggered()
+{
+    ui->stackedWidget->setCurrentIndex(5);
+    on_pushButton_update_clicked();
+}
+
+//员工反馈界面的下拉框变化时处理
+void MainWindow::on_comboBox_status_currentTextChanged(const QString &arg1)
+{
+    int row = 0;
+    model->removeRows(row,model->rowCount());
+    QString str = QString("SELECT * FROM QUESTION_SHEET WHERE status = '%1'").arg(arg1);
+    QSqlQuery query;
+    if(!query.exec(str))
+    {
+        QMessageBox::warning(this,"提示","查询失败");
+        return ;
+    }
+    while(query.next())
+    {
+        model->setItem(row,0,new QStandardItem(query.value(0).toString()));
+        model->setItem(row,1,new QStandardItem(query.value(1).toString()));
+        model->setItem(row,2,new QStandardItem(query.value(2).toString()));
+        model->setItem(row,3,new QStandardItem(query.value(3).toString()));
+        model->setItem(row,4,new QStandardItem(query.value(4).toString()));
+        model->setItem(row,5,new QStandardItem(query.value(5).toString()));
+        model->setItem(row,6,new QStandardItem(query.value(6).toString()));
+        model->setItem(row,7,new QStandardItem(query.value(7).toString()));
+        row++;
+    }
+}
+
+//变更反馈处理状态
+void MainWindow::on_pushButton_editstatus_clicked()
+{
+    Editpro *ep = new Editpro(this);
+    ep->exec();
+}
+
+//员工反馈界面的刷新按钮
+void MainWindow::on_pushButton_update_clicked()
+{
+    ui->comboBox_status->setCurrentIndex(0);
+    int row = 0;
+    model->removeRows(row,model->rowCount());
+    QString str = QString("SELECT * FROM QUESTION_SHEET");
+    QSqlQuery query;
+    if(!query.exec(str))
+    {
+        QMessageBox::warning(this,"提示","刷新失败",QMessageBox::Ok);
+        return ;
+    }
+    while(query.next())
+    {
+        model->setItem(row,0,new QStandardItem(query.value(0).toString()));
+        model->setItem(row,1,new QStandardItem(query.value(1).toString()));
+        model->setItem(row,2,new QStandardItem(query.value(2).toString()));
+        model->setItem(row,3,new QStandardItem(query.value(3).toString()));
+        model->setItem(row,4,new QStandardItem(query.value(4).toString()));
+        model->setItem(row,5,new QStandardItem(query.value(5).toString()));
+        model->setItem(row,6,new QStandardItem(query.value(6).toString()));
+        model->setItem(row,7,new QStandardItem(query.value(7).toString()));
+        row++;
+    }
+}

@@ -308,7 +308,13 @@ MainWindow::MainWindow(QWidget *parent)
             }
             int row = 0;
             model->removeRows(0, model->rowCount());
-            while(query_str2.next())
+            if(!query_str2.next())
+            {
+                sp->say("未查询到您的考勤信息");
+                return ;
+            }
+            sp->say("您的考勤信息如下");
+            do
             {
                 model->setItem(row,0,new QStandardItem(query_str2.value(0).toString()));
                 model->setItem(row,1,new QStandardItem(query_str2.value(1).toString()));
@@ -318,7 +324,7 @@ MainWindow::MainWindow(QWidget *parent)
                 model->setItem(row,5,new QStandardItem(query_str2.value(5).toString()));
                 model->setItem(row,6,new QStandardItem(query_str2.value(6).toString()));
                 row++;
-            }
+            }while(query_str2.next());
         }
     });
 
@@ -375,6 +381,115 @@ void MainWindow::on_action_registerinfo_triggered()
     ui->stackedWidget->setCurrentIndex(1);
 }
 
+//打开摄像头
+void MainWindow::on_pushButton_opencamera_clicked()
+{
+    ca = new QCamera(camera_list[1],this);  //指定摄像头
+    camera_widget = new QVideoWidget(ui->widget_emcapture);//窗口对象
+    camera_widget->resize(ui->widget_emcapture->size());    //设置窗口大小
+    camera_widget->show();  //显示窗口
+    session->setCamera(ca);
+    session->setVideoOutput(camera_widget);
+
+    ca->start();
+    ui->pushButton_opencamera->setEnabled(false);
+    ui->pushButton_closecamera->setEnabled(true);
+    ui->pushButton_capture->setEnabled(true);
+}
+
+//关闭摄像头
+void MainWindow::on_pushButton_closecamera_clicked()
+{
+    ca->stop();
+    camera_widget->hide();
+    ui->pushButton_opencamera->setEnabled(true);
+    ui->pushButton_closecamera->setEnabled(false);
+    ui->pushButton_capture->setEnabled(false);
+    delete ca;
+    delete camera_widget;
+}
+
+//采集人脸
+void MainWindow::on_pushButton_capture_clicked()
+{
+    mode = RegisterMode;
+    cap->capture();
+
+    ui->label_capture->setText("√ 人脸信息已采集，请填写员工信息"); //3s后清空
+    ui->pushButton_capture->setEnabled(false);
+    m_TimerId = startTimer(3000);
+}
+
+//定时器
+void MainWindow::timerEvent(QTimerEvent *event)
+{
+    ui->label_capture->clear();
+}
+
+//注册员工
+void MainWindow::on_pushButton_register_clicked()
+{
+    QString sexy;
+    if(ui->radioButton_man->isChecked())
+    {
+        sexy = "男";
+    }
+    if(ui->radioButton_woman->isChecked())
+    {
+        sexy = "女";
+    }
+
+    QString str = QString("INSERT INTO STAFF_INFO VALUES(%1,'%2','%3','%4','%5','%6','%7','%8','%9')")
+                      .arg(face_id).arg(ui->lineEdit_SN->text())
+                      .arg(ui->lineEdit_name->text()).arg(sexy)
+                      .arg(ui->comboBox_department->currentText())
+                      .arg(ui->comboBox_position->currentText())
+                      .arg(ui->lineEdit_phone->text())
+                      .arg("在职").arg(imagePath);
+
+    QSqlQuery query;
+    if(!query.exec(str))
+    {
+        QMessageBox::warning(this,"提示","注册失败",QMessageBox::Ok);
+        return ;
+    }
+    /*注册成功*/
+    QString te = QString("注册成功,姓名：%1，工号：%2").arg(ui->lineEdit_name->text()).arg(ui->lineEdit_SN->text());
+    ui->label_success->setText(te); //更新界面
+    engine->Save("C:/hlp_code/8.QT-pro/FaceRecognition/faces.db");  //保存到人脸库
+    sp->say(te);
+
+
+    ui->pushButton_opencamera->setEnabled(true);
+    ui->pushButton_capture->setEnabled(false);
+    ui->pushButton_closecamera->setEnabled(false);
+    camera_widget->hide();
+    ui->label_success->clear();
+    on_pushButton_clearform_clicked();
+}
+
+//清空表单
+void MainWindow::on_pushButton_clearform_clicked()
+{
+    ui->label_pic->clear();
+    ui->lineEdit_name->clear();
+    ui->lineEdit_SN->clear();
+
+    ui->radioButton_man->setAutoExclusive(false);
+    ui->radioButton_woman->setAutoExclusive(false);
+
+    ui->radioButton_man->setChecked(false);
+    ui->radioButton_woman->setChecked(false);
+
+    ui->radioButton_man->setAutoExclusive(true);
+    ui->radioButton_woman->setAutoExclusive(true);
+
+    ui->comboBox_department->setCurrentIndex(0);
+    ui->comboBox_position->clear();
+    ui->lineEdit_phone->clear();
+    ui->pushButton_capture->setEnabled(true);
+}
+
 //考勤打卡
 void MainWindow::on_action_cclockin_triggered()
 {
@@ -397,6 +512,43 @@ void MainWindow::on_action_cclockin_triggered()
     {
         qDebug()<<query.lastError().text();
     }
+}
+
+//开始考勤
+void MainWindow::on_pushButton_startclock_clicked()
+{
+    ca = new QCamera(camera_list[1],this);  //指定摄像头
+    camera_widget = new QVideoWidget(ui->widget_capture_2);//窗口对象
+    camera_widget->resize(ui->widget_capture_2->size());    //设置窗口大小
+    camera_widget->show();  //显示窗口
+    session->setCamera(ca);
+    session->setVideoOutput(camera_widget);
+    ui->pushButton_startclock->setEnabled(false);
+    ui->pushButton_stopclock->setEnabled(true);
+    ui->pushButton_clockin->setEnabled(true);
+    ca->start();
+}
+
+//停止考勤
+void MainWindow::on_pushButton_stopclock_clicked()
+{
+    ca->stop();
+    camera_widget->hide();
+
+    delete ca;
+    delete camera_widget;
+    ca = nullptr;
+    camera_widget = nullptr;
+    ui->pushButton_startclock->setEnabled(true);
+    ui->pushButton_stopclock->setEnabled(false);
+    ui->pushButton_clockin->setEnabled(false);
+}
+
+//识别打卡
+void MainWindow::on_pushButton_clockin_clicked()
+{
+    mode = ClockInMode;
+    cap->capture();
 }
 
 //action:连接服务器
@@ -453,6 +605,13 @@ void MainWindow::on_action_view_triggered()
     session->setCamera(ca);
     session->setVideoOutput(view_widget);
     ca->start();
+}
+
+//识别人脸查看个人考勤
+void MainWindow::on_pushButton_recognition_clicked()
+{
+    mode = RecogMode;
+    cap->capture();
 }
 
 //action：联系管理员
@@ -565,157 +724,3 @@ void MainWindow::on_pushButton_feedback_clicked()
     ui->comboBox_type->setCurrentIndex(0);
     ui->textEdit->clear();
 }
-
-//打开摄像头
-void MainWindow::on_pushButton_opencamera_clicked()
-{
-    ca = new QCamera(camera_list[1],this);  //指定摄像头
-    camera_widget = new QVideoWidget(ui->widget_emcapture);//窗口对象
-    camera_widget->resize(ui->widget_emcapture->size());    //设置窗口大小
-    camera_widget->show();  //显示窗口
-    session->setCamera(ca);
-    session->setVideoOutput(camera_widget);
-
-    ca->start();
-    ui->pushButton_opencamera->setEnabled(false);
-    ui->pushButton_closecamera->setEnabled(true);
-    ui->pushButton_capture->setEnabled(true);
-}
-
-//关闭摄像头
-void MainWindow::on_pushButton_closecamera_clicked()
-{
-    ca->stop();
-    camera_widget->hide();
-    ui->pushButton_opencamera->setEnabled(true);
-    ui->pushButton_closecamera->setEnabled(false);
-    ui->pushButton_capture->setEnabled(false);
-    delete ca;
-    delete camera_widget;
-}
-
-//采集人脸
-void MainWindow::on_pushButton_capture_clicked()
-{
-    mode = RegisterMode;
-    cap->capture();
-
-    ui->label_capture->setText("√ 人脸信息已采集，请填写员工信息"); //3s后清空
-    ui->pushButton_capture->setEnabled(false);
-    m_TimerId = startTimer(3000);
-}
-
-//定时器
-void MainWindow::timerEvent(QTimerEvent *event)
-{
-    ui->label_capture->clear();
-}
-
-//注册员工
-void MainWindow::on_pushButton_register_clicked()
-{
-    QString sexy;
-    if(ui->radioButton_man->isChecked())
-    {
-        sexy = "男";
-    }
-    if(ui->radioButton_woman->isChecked())
-    {
-        sexy = "女";
-    }
-
-    QString str = QString("INSERT INTO STAFF_INFO VALUES(%1,'%2','%3','%4','%5','%6','%7','%8','%9')")
-                      .arg(face_id).arg(ui->lineEdit_SN->text())
-                        .arg(ui->lineEdit_name->text()).arg(sexy)
-                        .arg(ui->comboBox_department->currentText())
-                        .arg(ui->comboBox_position->currentText())
-                        .arg(ui->lineEdit_phone->text())
-                      .arg("在职").arg(imagePath);
-
-    QSqlQuery query;
-    if(!query.exec(str))
-    {
-        QMessageBox::warning(this,"提示","注册失败",QMessageBox::Ok);
-        return ;
-    }
-    /*注册成功*/
-    QString te = QString("注册成功,姓名：%1，工号：%2").arg(ui->lineEdit_name->text()).arg(ui->lineEdit_SN->text());
-    ui->label_success->setText(te); //更新界面
-    engine->Save("C:/hlp_code/8.QT-pro/FaceRecognition/faces.db");  //保存到人脸库
-    sp->say(te);
-
-
-    ui->pushButton_opencamera->setEnabled(true);
-    ui->pushButton_capture->setEnabled(false);
-    ui->pushButton_closecamera->setEnabled(false);
-    camera_widget->hide();
-    ui->label_success->clear();
-    on_pushButton_clearform_clicked();
-}
-
-//清空表单
-void MainWindow::on_pushButton_clearform_clicked()
-{
-    ui->label_pic->clear();
-    ui->lineEdit_name->clear();
-    ui->lineEdit_SN->clear();
-
-    ui->radioButton_man->setAutoExclusive(false);
-    ui->radioButton_woman->setAutoExclusive(false);
-
-    ui->radioButton_man->setChecked(false);
-    ui->radioButton_woman->setChecked(false);
-
-    ui->radioButton_man->setAutoExclusive(true);
-    ui->radioButton_woman->setAutoExclusive(true);
-
-    ui->comboBox_department->setCurrentIndex(0);
-    ui->comboBox_position->clear();
-    ui->lineEdit_phone->clear();
-    ui->pushButton_capture->setEnabled(true);
-}
-
-//开始考勤
-void MainWindow::on_pushButton_startclock_clicked()
-{
-    ca = new QCamera(camera_list[1],this);  //指定摄像头
-    camera_widget = new QVideoWidget(ui->widget_capture_2);//窗口对象
-    camera_widget->resize(ui->widget_capture_2->size());    //设置窗口大小
-    camera_widget->show();  //显示窗口
-    session->setCamera(ca);
-    session->setVideoOutput(camera_widget);
-    ui->pushButton_startclock->setEnabled(false);
-    ui->pushButton_stopclock->setEnabled(true);
-    ui->pushButton_clockin->setEnabled(true);
-    ca->start();
-}
-
-//停止考勤
-void MainWindow::on_pushButton_stopclock_clicked()
-{
-    ca->stop();
-    camera_widget->hide();
-
-    delete ca;
-    delete camera_widget;
-    ca = nullptr;
-    camera_widget = nullptr;
-    ui->pushButton_startclock->setEnabled(true);
-    ui->pushButton_stopclock->setEnabled(false);
-    ui->pushButton_clockin->setEnabled(false);
-}
-
-//识别打卡
-void MainWindow::on_pushButton_clockin_clicked()
-{
-    mode = ClockInMode;
-    cap->capture();
-}
-
-//识别人脸查看个人考勤
-void MainWindow::on_pushButton_recognition_clicked()
-{
-    mode = RecogMode;
-    cap->capture();
-}
-

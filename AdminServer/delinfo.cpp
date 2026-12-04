@@ -3,15 +3,15 @@
 
 #include <QSqlQuery>
 #include <QMessageBox>
+static const char *FACE_DB_PATH = "C:/hlp_code/8.QT-pro/FaceRecognition/faces.db";
 
+static const char *FR_MODEL_PATH = "C:/SeetaFace/bin/model/fr_2_10.dat";
 Delinfo::Delinfo(QWidget *parent)
     : QDialog(parent)
     , ui(new Ui::Delinfo)
 {
     ui->setupUi(this);
-    static const char *FACE_DB_PATH = "C:/hlp_code/8.QT-pro/FaceRecognition/faces.db";
 
-    static const char *FR_MODEL_PATH = "C:/SeetaFace/bin/model/fr_2_10.dat";
     database = QSqlDatabase::addDatabase("QSQLITE");
     database.setDatabaseName("admin.dat");
     if(!database.open())
@@ -35,7 +35,7 @@ void Delinfo::on_pushButton_deli_clicked()
     }
     QString str_select = QString("SELECT face_id,image FROM STAFF_INFO WHERE userid = '%1'").arg(ui->lineEdit->text());
     QSqlQuery query_select;
-    if(!query_select.exec())
+    if(!query_select.exec(str_select))
     {
         QMessageBox::warning(this,"提示","查询失败",QMessageBox::Ok);
         return ;
@@ -77,7 +77,7 @@ void Delinfo::on_pushButton_deli_clicked()
             if (ret <= 0)
             {
                 qDebug() << "人脸库中没有该 face_id:" << faceId;
-                // 如果确实没有这个人脸，可以选择继续删除员工信息
+                return ;
             }
 
             if (!faceDb.Save(FACE_DB_PATH))
@@ -95,8 +95,7 @@ void Delinfo::on_pushButton_deli_clicked()
         }
     }
 
-
-
+    //删除该员工信息记录
     QString str = QString("DELETE FROM STAFF_INFO WHERE userid = '%1'").arg(ui->lineEdit->text());
     QSqlQuery query;
     if(!query.exec(str))
@@ -109,11 +108,14 @@ void Delinfo::on_pushButton_deli_clicked()
         QFile::remove(imagePath);
     }
 
-    // 6. 可选：删除该员工的考勤记录
-
-    QString str_del = QString("DELETE FROM TIME_SHEET WHERE userid = .%1.").arg(ui->lineEdit->text());
+    //删除该员工的考勤记录
+    QString str_del = QString("DELETE FROM TIME_SHEET WHERE userid = '%1'").arg(ui->lineEdit->text());
     QSqlQuery query_del;
-    query_del.exec();
+    if(!query_del.exec(str_del))
+    {
+        QMessageBox::warning(this,"提示","删除失败",QMessageBox::Ok);
+        return ;
+    }
     QMessageBox::information(this,"提示","删除成功",QMessageBox::Ok);
     this->accept();
 }

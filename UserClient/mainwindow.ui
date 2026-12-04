@@ -24,7 +24,7 @@
      </rect>
     </property>
     <property name="currentIndex">
-     <number>2</number>
+     <number>4</number>
     </property>
     <widget class="QWidget" name="page_4"/>
     <widget class="QWidget" name="page">
@@ -689,16 +689,6 @@
         <string>部门</string>
        </property>
       </widget>
-      <widget class="QWidget" name="widget_captured" native="true">
-       <property name="geometry">
-        <rect>
-         <x>50</x>
-         <y>60</y>
-         <width>200</width>
-         <height>150</height>
-        </rect>
-       </property>
-      </widget>
       <widget class="QLabel" name="label_12">
        <property name="geometry">
         <rect>
@@ -796,6 +786,19 @@
         <string/>
        </property>
       </widget>
+      <widget class="QLabel" name="label_pix">
+       <property name="geometry">
+        <rect>
+         <x>50</x>
+         <y>50</y>
+         <width>200</width>
+         <height>150</height>
+        </rect>
+       </property>
+       <property name="text">
+        <string/>
+       </property>
+      </widget>
      </widget>
      <widget class="QLabel" name="label_date">
       <property name="geometry">
@@ -818,7 +821,7 @@
         <x>10</x>
         <y>10</y>
         <width>191</width>
-        <height>21</height>
+        <height>31</height>
        </rect>
       </property>
       <property name="font">
@@ -884,9 +887,9 @@
       <widget class="QLabel" name="label_10">
        <property name="geometry">
         <rect>
-         <x>630</x>
+         <x>590</x>
          <y>200</y>
-         <width>111</width>
+         <width>151</width>
          <height>20</height>
         </rect>
        </property>
@@ -903,8 +906,8 @@
      <widget class="QLabel" name="label_13">
       <property name="geometry">
        <rect>
-        <x>20</x>
-        <y>10</y>
+        <x>10</x>
+        <y>0</y>
         <width>111</width>
         <height>41</height>
        </rect>
@@ -925,7 +928,7 @@
         <x>30</x>
         <y>210</y>
         <width>721</width>
-        <height>241</height>
+        <height>261</height>
        </rect>
       </property>
       <property name="html">
@@ -949,7 +952,7 @@ li.checked::marker { content: &quot;\2612&quot;; }
       <property name="geometry">
        <rect>
         <x>670</x>
-        <y>460</y>
+        <y>480</y>
         <width>81</width>
         <height>31</height>
        </rect>
@@ -962,9 +965,9 @@ li.checked::marker { content: &quot;\2612&quot;; }
       <property name="geometry">
        <rect>
         <x>50</x>
-        <y>56</y>
+        <y>95</y>
         <width>71</width>
-        <height>20</height>
+        <height>21</height>
        </rect>
       </property>
       <property name="text">
@@ -975,9 +978,9 @@ li.checked::marker { content: &quot;\2612&quot;; }
       <property name="geometry">
        <rect>
         <x>50</x>
-        <y>106</y>
+        <y>130</y>
         <width>71</width>
-        <height>20</height>
+        <height>31</height>
        </rect>
       </property>
       <property name="text">
@@ -988,9 +991,9 @@ li.checked::marker { content: &quot;\2612&quot;; }
       <property name="geometry">
        <rect>
         <x>30</x>
-        <y>155</y>
+        <y>170</y>
         <width>71</width>
-        <height>21</height>
+        <height>31</height>
        </rect>
       </property>
       <property name="text">
@@ -1001,7 +1004,7 @@ li.checked::marker { content: &quot;\2612&quot;; }
       <property name="geometry">
        <rect>
         <x>80</x>
-        <y>50</y>
+        <y>90</y>
         <width>161</width>
         <height>31</height>
        </rect>
@@ -1011,11 +1014,16 @@ li.checked::marker { content: &quot;\2612&quot;; }
       <property name="geometry">
        <rect>
         <x>80</x>
-        <y>100</y>
+        <y>130</y>
         <width>161</width>
         <height>31</height>
        </rect>
       </property>
+      <item>
+       <property name="text">
+        <string>-</string>
+       </property>
+      </item>
       <item>
        <property name="text">
         <string>人事部</string>
@@ -1046,11 +1054,16 @@ li.checked::marker { content: &quot;\2612&quot;; }
       <property name="geometry">
        <rect>
         <x>80</x>
-        <y>150</y>
+        <y>170</y>
         <width>161</width>
         <height>31</height>
        </rect>
       </property>
+      <item>
+       <property name="text">
+        <string>-</string>
+       </property>
+      </item>
       <item>
        <property name="text">
         <string>信息变更</string>
@@ -1061,6 +1074,29 @@ li.checked::marker { content: &quot;\2612&quot;; }
         <string>考勤问题</string>
        </property>
       </item>
+     </widget>
+     <widget class="QLabel" name="label_19">
+      <property name="geometry">
+       <rect>
+        <x>50</x>
+        <y>49</y>
+        <width>71</width>
+        <height>31</height>
+       </rect>
+      </property>
+      <property name="text">
+       <string>工号</string>
+      </property>
+     </widget>
+     <widget class="QLineEdit" name="lineEdit_userid">
+      <property name="geometry">
+       <rect>
+        <x>80</x>
+        <y>50</y>
+        <width>161</width>
+        <height>31</height>
+       </rect>
+      </property>
      </widget>
     </widget>
    </widget>

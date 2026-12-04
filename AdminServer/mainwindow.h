@@ -68,6 +68,12 @@ private slots:
 
     void on_pushButton_recount_clicked();
 
+    void on_pushButton_export_clicked();
+
+    void on_pushButton_del_clicked();
+
+    void on_pushButton_checkout_clicked();
+
 private:
     Ui::MainWindow *ui;
     QSqlDatabase sql;
@@ -81,5 +87,6 @@ private:
     QStandardItemModel *model_clock;
 
     QTimer *timer;
+    QTimer *timer2;
 };
 #endif // MAINWINDOW_H

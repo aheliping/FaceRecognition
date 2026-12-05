@@ -31,7 +31,6 @@ class MainWindow : public QMainWindow
 public:
     explicit MainWindow(QWidget *parent = nullptr);
     ~MainWindow() override;
-    void timerEvent(QTimerEvent *event) override;
 
 private slots:
     void on_action_registerinfo_triggered();
@@ -80,7 +79,6 @@ private:
     QMediaCaptureSession *session;                          //媒体捕捉
     QImageCapture *cap;                                     //截屏对象
     FaceEngine *engine;                                     //人脸引擎
-    int m_TimerId = 0;                                      //定时器ID
     int64_t face_id;                                        //记录人脸id
     QTextToSpeech *sp;                                      //文字转语音对象
     QTimer *timer;                                          //定时器
@@ -90,7 +88,8 @@ private:
     enum CaptureMode { RegisterMode, ClockInMode, RecogMode };  //枚举是注册/识别/考勤查看
     CaptureMode mode = RegisterMode;                        //截屏模式
     QStandardItemModel *model;                              //表格模型
-    //QVideoWidget *view_widget;
     int currentcameraindex = -1;
+    QTimer *timer2;
+    QTimer *timer3;
 };
 #endif // MAINWINDOW_H

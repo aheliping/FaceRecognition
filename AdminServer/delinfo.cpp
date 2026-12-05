@@ -97,12 +97,15 @@ void Delinfo::on_pushButton_deli_clicked()
         }
     }
 
-    //删除该员工信息记录
-    QString str = QString("DELETE FROM STAFF_INFO WHERE userid = '%1'").arg(ui->lineEdit->text());
+    //更新该员工信息记录
+    QString str = QString("UPDATE STAFF_INFO SET face_id = %1,status = '%2' WHERE userid = '%3'")
+                        .arg(-1).arg("已离职").arg(ui->lineEdit->text());
     QSqlQuery query;
     if(!query.exec(str))
     {
-        qDebug()<<"删除失败";
+        qDebug() << "sql执行失败";
+        qDebug() << "错误sql语句" << str;
+        qDebug()<< "更新员工信息失败,错误信息" << query.lastError().text();
         return ;
     }
     if (!imagePath.isEmpty())
@@ -110,17 +113,6 @@ void Delinfo::on_pushButton_deli_clicked()
         QFile::remove(imagePath);
     }
 
-    //删除该员工的考勤记录
-    QString str_del = QString("DELETE FROM TIME_SHEET WHERE userid = '%1'").arg(ui->lineEdit->text());
-    QSqlQuery query_del;
-    if(!query_del.exec(str_del))
-    {
-        qDebug() << "sql执行失败";
-        qDebug() << "错误sql语句" << str_del;
-        qDebug()<< "错误信息" << query_del.lastError().text();
-        return ;
-    }
-    QMessageBox::information(this,"提示","删除成功",QMessageBox::Ok);
     this->accept();
 }
 

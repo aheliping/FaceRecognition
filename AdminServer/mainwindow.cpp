@@ -18,6 +18,7 @@
 #include <QFile>
 #include <QFileDialog>
 #include <QTextStream>
+#include <QDebug>
 
 MainWindow::MainWindow(QWidget *parent)
     : QMainWindow(parent)
@@ -88,7 +89,11 @@ MainWindow::MainWindow(QWidget *parent)
                                       "department text,question_type text,ques_dec text,status text default '未处理')");
 
         QSqlQuery query_create;
-
+        QString sql_drop = QString("DROP TABLE STAFF_INFO");
+        if(!query_create.exec(sql_drop))
+        {
+            qDebug()<<"失败";
+        }
         if(query_create.exec(sql_create))   //创建成功
         {
             //查询当前表中信息，如果为空，则插入一条管理员账号密码，以Md5加密的方式
@@ -495,6 +500,11 @@ void MainWindow::on_pushButton_recount_clicked()
         qDebug() << "sql执行失败";
         qDebug() << "错误sql语句" << str;
         qDebug()<<"查询员工考勤信息失败,错误信息" << query.lastError().text();
+        return ;
+    }
+    if(!query.next())
+    {
+        QMessageBox::warning(this,"提示","未查询到考勤信息",QMessageBox::Ok);
         return ;
     }
     do

@@ -384,17 +384,68 @@ void MainWindow::on_action_registerinfo_triggered()
 //打开摄像头
 void MainWindow::on_pushButton_opencamera_clicked()
 {
-    ca = new QCamera(camera_list[1],this);  //指定摄像头
+    if(camera_list.isEmpty())
+    {
+        QMessageBox::warning(this,"提示","未检测到摄像头",QMessageBox::Ok);
+        return ;
+    }
+    if(camera_list.size() > 1)
+    {
+        openCamera(1);
+    }
+    else
+    {
+        openCamera(0);
+    }
+}
+
+//打开摄像头
+void MainWindow::openCamera(int index)
+{
+    if(index >= camera_list.size())
+    {
+        qDebug()<<"摄像头0和1都打开失败";
+        return ;
+    }
+    ca = new QCamera(camera_list[index],this);
     camera_widget = new QVideoWidget(ui->widget_emcapture);//窗口对象
     camera_widget->resize(ui->widget_emcapture->size());    //设置窗口大小
-    camera_widget->show();  //显示窗口
     session->setCamera(ca);
     session->setVideoOutput(camera_widget);
+    QObject::connect(ca,&QCamera::errorOccurred,this,[this,index](QCamera::Error error,const QString &errorString){
+        qDebug() << "摄像头打开失败";
+        qDebug() << "错误类型" << error;
+        qDebug() << "错误信息" << errorString;
+        ca->stop();
+        session->setCamera(nullptr);
 
+        ca->deleteLater();
+        ca = nullptr;
+
+        camera_widget->hide();
+
+        if (index == 1) {
+            qDebug() << "尝试打开摄像头0";
+            openCamera(0);
+        } else {
+            qDebug() << "摄像头0也打开失败";
+        }
+    });
+    QObject::connect(ca, &QCamera::activeChanged, this,[this, index](bool active){
+        if (active)
+        {
+            currentcameraindex = index;
+
+            qDebug() << "摄像头" << index << "打开成功";
+
+            camera_widget->show();
+
+            ui->pushButton_opencamera->setEnabled(false);
+            ui->pushButton_closecamera->setEnabled(true);
+            ui->pushButton_capture->setEnabled(true);
+        }
+    });
     ca->start();
-    ui->pushButton_opencamera->setEnabled(false);
-    ui->pushButton_closecamera->setEnabled(true);
-    ui->pushButton_capture->setEnabled(true);
 }
 
 //关闭摄像头
@@ -517,15 +568,67 @@ void MainWindow::on_action_cclockin_triggered()
 //开始考勤
 void MainWindow::on_pushButton_startclock_clicked()
 {
-    ca = new QCamera(camera_list[1],this);  //指定摄像头
+    if(camera_list.isEmpty())
+    {
+        QMessageBox::warning(this,"提示","未检测到摄像头",QMessageBox::Ok);
+        return ;
+    }
+    if(camera_list.size() > 1)
+    {
+        openCamera2(1);
+    }
+    else
+    {
+        openCamera2(0);
+    }
+}
+
+//打开摄像头
+void MainWindow::openCamera2(int index)
+{
+    if(index >= camera_list.size())
+    {
+        qDebug()<<"摄像头0和1都打开失败";
+        return ;
+    }
+    ca = new QCamera(camera_list[index],this);
     camera_widget = new QVideoWidget(ui->widget_capture_2);//窗口对象
     camera_widget->resize(ui->widget_capture_2->size());    //设置窗口大小
-    camera_widget->show();  //显示窗口
     session->setCamera(ca);
     session->setVideoOutput(camera_widget);
-    ui->pushButton_startclock->setEnabled(false);
-    ui->pushButton_stopclock->setEnabled(true);
-    ui->pushButton_clockin->setEnabled(true);
+    QObject::connect(ca,&QCamera::errorOccurred,this,[this,index](QCamera::Error error,const QString &errorString){
+        qDebug() << "摄像头打开失败";
+        qDebug() << "错误类型" << error;
+        qDebug() << "错误信息" << errorString;
+        ca->stop();
+        session->setCamera(nullptr);
+
+        ca->deleteLater();
+        ca = nullptr;
+
+        camera_widget->hide();
+
+        if (index == 1)
+        {
+            qDebug() << "尝试打开摄像头0";
+            openCamera(0);
+        } else
+        {
+            qDebug() << "摄像头0打开失败";
+        }
+    });
+    QObject::connect(ca, &QCamera::activeChanged, this,[this, index](bool active){
+        if (active)
+        {
+            currentcameraindex = index;
+            qDebug() << "摄像头" << index << "打开成功";
+            camera_widget->show();
+            ui->pushButton_startclock->setEnabled(false);
+            ui->pushButton_stopclock->setEnabled(true);
+            ui->pushButton_clockin->setEnabled(true);
+        }
+    });
+
     ca->start();
 }
 
@@ -597,13 +700,63 @@ void MainWindow::on_action_connectto_triggered()
 void MainWindow::on_action_view_triggered()
 {
     ui->stackedWidget->setCurrentIndex(3);
-    ca = new QCamera(camera_list[1], this);
-    view_widget = new QVideoWidget(ui->widget_capture_3);
-    view_widget->resize(ui->widget_capture_3->size());
-    view_widget->show();
+    if(camera_list.isEmpty())
+    {
+        QMessageBox::warning(this,"提示","未检测到摄像头",QMessageBox::Ok);
+        return ;
+    }
+    if(camera_list.size() > 1)
+    {
+        openCamera3(1);
+    }
+    else
+    {
+        openCamera3(0);
+    }
+}
 
+//打开摄像头
+void MainWindow::openCamera3(int index)     //1或0
+{
+    if(index >= camera_list.size())
+    {
+        qDebug()<<"未找到摄像头";
+        return ;
+    }
+    ca = new QCamera(camera_list[index],this);  //camera_list[1]
+    camera_widget = new QVideoWidget(ui->widget_capture_3);//窗口对象
+    camera_widget->resize(ui->widget_capture_3->size());    //设置窗口大小
     session->setCamera(ca);
-    session->setVideoOutput(view_widget);
+    session->setVideoOutput(camera_widget);
+    QObject::connect(ca,&QCamera::errorOccurred,this,[this,index](QCamera::Error error,const QString &errorString){
+        qDebug() << "摄像头打开失败";
+        qDebug() << "错误类型" << error;
+        qDebug() << "错误信息" << errorString;
+        ca->stop();
+        session->setCamera(nullptr);
+
+        ca->deleteLater();
+        ca = nullptr;
+
+        camera_widget->hide();
+
+        if (index == 1)
+        {
+            qDebug() << "尝试打开摄像头0";
+            openCamera(0);
+        } else
+        {
+            qDebug() << "尝试打开摄像头0失败";
+        }
+    });
+    QObject::connect(ca, &QCamera::activeChanged, this,[this, index](bool active){
+        if (active)
+        {
+            currentcameraindex = index;
+            qDebug() << "摄像头" << index << "打开成功";
+            camera_widget->show();
+        }
+    });
     ca->start();
 }
 

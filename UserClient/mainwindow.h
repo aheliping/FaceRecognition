@@ -64,6 +64,12 @@ private slots:
 
     void on_pushButton_recognition_clicked();
 
+    void openCamera(int index);
+
+    void openCamera2(int index);
+
+    void openCamera3(int index);
+
 private:
     Ui::MainWindow *ui;
     QSqlDatabase database;                                  //数据库对象
@@ -84,6 +90,7 @@ private:
     enum CaptureMode { RegisterMode, ClockInMode, RecogMode };  //枚举是注册/识别/考勤查看
     CaptureMode mode = RegisterMode;                        //截屏模式
     QStandardItemModel *model;                              //表格模型
-    QVideoWidget *view_widget;
+    //QVideoWidget *view_widget;
+    int currentcameraindex = -1;
 };
 #endif // MAINWINDOW_H

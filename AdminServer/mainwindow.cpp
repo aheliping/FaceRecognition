@@ -72,7 +72,7 @@ MainWindow::MainWindow(QWidget *parent)
         QString sql_create = QString("CREATE TABLE IF NOT EXISTS ADMIN_INFO(username text unique,password text)");
 
         //员工信息表：人脸id，员工工号，员工姓名，性别，部门，职位，电话，状态，图片
-        QString sql_create2 = QString("CREATE TABLE IF NOT EXISTS STAFF_INFO(face_id int unique,userid text unique,username text,"
+        QString sql_create2 = QString("CREATE TABLE IF NOT EXISTS STAFF_INFO(face_id int,userid text unique,username text,"
                                       "sex text,department text,position text,phone text unique,status text,image text)");
 
         //考勤表：姓名，工号，部门，日期，上班打卡时间，签退时间，状态，相似度
@@ -362,14 +362,13 @@ void MainWindow::on_pushButton_search_clicked()
     {
         int row = ui->tableWidget_eminfo->rowCount();
         ui->tableWidget_eminfo->insertRow(row);    //插入行
-        ui->tableWidget_eminfo->setItem(row,0,new QTableWidgetItem(query.value(0).toString()));    //在插入行的第0列插入数据
-        ui->tableWidget_eminfo->setItem(row,1,new QTableWidgetItem(query.value(1).toString()));
-        ui->tableWidget_eminfo->setItem(row,2,new QTableWidgetItem(query.value(2).toString()));
-        ui->tableWidget_eminfo->setItem(row,3,new QTableWidgetItem(query.value(3).toString()));
-        ui->tableWidget_eminfo->setItem(row,4,new QTableWidgetItem(query.value(4).toString()));
-        ui->tableWidget_eminfo->setItem(row,5,new QTableWidgetItem(query.value(5).toString()));
-        ui->tableWidget_eminfo->setItem(row,6,new QTableWidgetItem(query.value(6).toString()));
-        ui->tableWidget_eminfo->setItem(row,7,new QTableWidgetItem(query.value(7).toString()));
+        ui->tableWidget_eminfo->setItem(row,0,new QTableWidgetItem(query.value(1).toString()));    //在插入行的第0列插入数据
+        ui->tableWidget_eminfo->setItem(row,1,new QTableWidgetItem(query.value(2).toString()));
+        ui->tableWidget_eminfo->setItem(row,2,new QTableWidgetItem(query.value(3).toString()));
+        ui->tableWidget_eminfo->setItem(row,3,new QTableWidgetItem(query.value(4).toString()));
+        ui->tableWidget_eminfo->setItem(row,4,new QTableWidgetItem(query.value(5).toString()));
+        ui->tableWidget_eminfo->setItem(row,5,new QTableWidgetItem(query.value(6).toString()));
+        ui->tableWidget_eminfo->setItem(row,6,new QTableWidgetItem(query.value(7).toString()));
         ui->label_count->setText(QString("总计：%1 名员工").arg(ui->tableWidget_eminfo->rowCount()));
     }while(query.next());
 }
@@ -396,14 +395,13 @@ void MainWindow::on_pushButton_refresh_clicked()
     {
         int row = ui->tableWidget_eminfo->rowCount();
         ui->tableWidget_eminfo->insertRow(row);    //插入行
-        ui->tableWidget_eminfo->setItem(row,0,new QTableWidgetItem(query.value(0).toString()));    //在插入行的第0列插入数据
-        ui->tableWidget_eminfo->setItem(row,1,new QTableWidgetItem(query.value(1).toString()));
-        ui->tableWidget_eminfo->setItem(row,2,new QTableWidgetItem(query.value(2).toString()));
-        ui->tableWidget_eminfo->setItem(row,3,new QTableWidgetItem(query.value(3).toString()));
-        ui->tableWidget_eminfo->setItem(row,4,new QTableWidgetItem(query.value(4).toString()));
-        ui->tableWidget_eminfo->setItem(row,5,new QTableWidgetItem(query.value(5).toString()));
-        ui->tableWidget_eminfo->setItem(row,6,new QTableWidgetItem(query.value(6).toString()));
-        ui->tableWidget_eminfo->setItem(row,7,new QTableWidgetItem(query.value(7).toString()));
+        ui->tableWidget_eminfo->setItem(row,0,new QTableWidgetItem(query.value(1).toString()));    //在插入行的第0列插入数据
+        ui->tableWidget_eminfo->setItem(row,1,new QTableWidgetItem(query.value(2).toString()));
+        ui->tableWidget_eminfo->setItem(row,2,new QTableWidgetItem(query.value(3).toString()));
+        ui->tableWidget_eminfo->setItem(row,3,new QTableWidgetItem(query.value(4).toString()));
+        ui->tableWidget_eminfo->setItem(row,4,new QTableWidgetItem(query.value(5).toString()));
+        ui->tableWidget_eminfo->setItem(row,5,new QTableWidgetItem(query.value(6).toString()));
+        ui->tableWidget_eminfo->setItem(row,6,new QTableWidgetItem(query.value(7).toString()));
         ui->label_count->setText(QString("总计：%1 名员工").arg(ui->tableWidget_eminfo->rowCount()));
     }while(query.next());
 }

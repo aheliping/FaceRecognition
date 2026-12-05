@@ -24,7 +24,7 @@
      </rect>
     </property>
     <property name="currentIndex">
-     <number>4</number>
+     <number>1</number>
     </property>
     <widget class="QWidget" name="page_7"/>
     <widget class="QWidget" name="page">
@@ -132,7 +132,7 @@
        </font>
       </property>
       <attribute name="horizontalHeaderDefaultSectionSize">
-       <number>94</number>
+       <number>108</number>
       </attribute>
       <attribute name="verticalHeaderVisible">
        <bool>false</bool>
@@ -140,11 +140,6 @@
       <attribute name="verticalHeaderMinimumSectionSize">
        <number>13</number>
       </attribute>
-      <column>
-       <property name="text">
-        <string>id</string>
-       </property>
-      </column>
       <column>
        <property name="text">
         <string>工号</string>

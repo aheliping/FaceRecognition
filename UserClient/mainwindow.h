@@ -12,11 +12,11 @@
 #include <QTextToSpeech>
 #include <QStandardItemModel>
 
-#include "FaceEngine.h"
-#include "opencv.hpp"
+#include "FaceEngine.h" //seetaface的头文件
+#include "opencv.hpp" //opencv的头文件
+using namespace seeta;  //seetaface里面的命名空间
+using namespace  cv;  //opencv里面的命名空间
 
-using namespace seeta;
-using namespace cv;
 
 QT_BEGIN_NAMESPACE
 namespace Ui {

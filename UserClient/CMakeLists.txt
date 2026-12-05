@@ -27,8 +27,8 @@ target_link_libraries(UserClient
 )
 
 # 第三方库根目录：CMake 中路径建议用正斜杠 /，避免 \ 被当作转义符
-set(SEETA_ROOT  "C:/SeetaFace")
-set(OpenCV_ROOT "C:/opencv452")
+set(SEETA_ROOT  "C:/hlp_code/8.QT-pro/FaceRecognition/models/SeetaFace")
+set(OpenCV_ROOT "C:/hlp_code/8.QT-pro/FaceRecognition/models/opencv")
 
 # ---------- 对应 INCLUDEPATH ----------
 target_include_directories(UserClient PRIVATE

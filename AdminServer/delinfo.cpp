@@ -3,9 +3,9 @@
 
 #include <QSqlQuery>
 #include <QMessageBox>
-static const char *FACE_DB_PATH = "C:/hlp_code/8.QT-pro/FaceRecognition/faces.db";
+static const char *FACE_DB_PATH = "C:/hlp_code/8.QT-pro/FaceRecognition/database/faces.db";
 
-static const char *FR_MODEL_PATH = "C:/SeetaFace/bin/model/fr_2_10.dat";
+static const char *FR_MODEL_PATH = "C:/hlp_code/8.QT-pro/FaceRecognition/models/SeetaFace/bin/model/fr_2_10.dat";
 Delinfo::Delinfo(QWidget *parent)
     : QDialog(parent)
     , ui(new Ui::Delinfo)
@@ -13,7 +13,7 @@ Delinfo::Delinfo(QWidget *parent)
     ui->setupUi(this);
 
     database = QSqlDatabase::addDatabase("QSQLITE");
-    database.setDatabaseName("admin.dat");
+    database.setDatabaseName("C:/hlp_code/8.QT-pro/FaceRecognition/database/admin.dat");
     if(!database.open())
     {
         qDebug()<<"数据库打开失败";
@@ -33,6 +33,8 @@ void Delinfo::on_pushButton_deli_clicked()
         QMessageBox::warning(this,"提示","请输入要删除的工号",QMessageBox::Ok);
         return ;
     }
+
+    //查询员工信息
     QString str_select = QString("SELECT face_id,image FROM STAFF_INFO WHERE userid = '%1'").arg(ui->lineEdit->text());
     QSqlQuery query_select;
     if(!query_select.exec(str_select))
@@ -48,7 +50,8 @@ void Delinfo::on_pushButton_deli_clicked()
         return ;
     }
 
-    int faceId = query_select.value(0).toInt();
+    QVariant faceIdValue = query_select.value(0);
+    int64_t faceId = faceIdValue.isNull() ? -1 : faceIdValue.toLongLong();
     QString imagePath = query_select.value(1).toString();
 
     QMessageBox::StandardButton reply = QMessageBox::question(
@@ -62,6 +65,26 @@ void Delinfo::on_pushButton_deli_clicked()
         return ;
     }
 
+    //更新该员工信息记录
+    QString str = QString("UPDATE STAFF_INFO SET face_id = %1,status = '%2' WHERE userid = '%3'")
+                      .arg(-1).arg("已离职").arg(ui->lineEdit->text());
+    QSqlQuery query;
+    if(!query.exec(str))
+    {
+        qDebug() << "sql执行失败";
+        qDebug() << "错误sql语句" << str;
+        qDebug()<< "更新员工信息失败,错误信息" << query.lastError().text();
+        return ;
+    }
+
+    if (query.numRowsAffected() <= 0)
+    {
+        QMessageBox::warning(this, "提示", "没有找到该员工", QMessageBox::Ok);
+        return;
+    }
+
+    QString faceError;
+
     if(faceId >= 0)
     {
         try
@@ -71,46 +94,46 @@ void Delinfo::on_pushButton_deli_clicked()
 
             if (!faceDb.Load(FACE_DB_PATH))
             {
-                QMessageBox::warning(this, "提示", "人脸库加载失败", QMessageBox::Ok);
-                return;
+                faceError = "人脸库加载失败";
             }
-
-            int ret = faceDb.Delete(faceId);
-            if (ret <= 0)
+            else
             {
-                qDebug() << "人脸库中没有该 face_id:" << faceId;
-                return ;
-            }
-
-            if (!faceDb.Save(FACE_DB_PATH))
-            {
-                QMessageBox::warning(this, "提示", "人脸库保存失败", QMessageBox::Ok);
-                return;
+                int ret = faceDb.Delete(faceId);
+                if (ret <= 0)
+                {
+                    faceError = QString("人脸库中没有该 face_id:").arg(faceId);
+                }
+                else if (!faceDb.Save(FACE_DB_PATH))
+                {
+                    faceError = "人脸库保存失败";
+                }
             }
         }
         catch (const std::exception &e)
         {
-            QMessageBox::warning(this, "提示",
-                                 QString("人脸库操作失败：%1").arg(e.what()),
-                                 QMessageBox::Ok);
-            return;
+            faceError = QString("人脸库操作异常：%1").arg(e.what());
         }
     }
 
-    //更新该员工信息记录
-    QString str = QString("UPDATE STAFF_INFO SET face_id = %1,status = '%2' WHERE userid = '%3'")
-                        .arg(-1).arg("已离职").arg(ui->lineEdit->text());
-    QSqlQuery query;
-    if(!query.exec(str))
-    {
-        qDebug() << "sql执行失败";
-        qDebug() << "错误sql语句" << str;
-        qDebug()<< "更新员工信息失败,错误信息" << query.lastError().text();
-        return ;
-    }
     if (!imagePath.isEmpty())
     {
         QFile::remove(imagePath);
+    }
+
+    //根据人脸删除结果提示
+    if (faceError.isEmpty())
+    {
+        QMessageBox::information(this, "提示", "员工已标记为离职，人脸已删除", QMessageBox::Ok);
+    }
+    else
+    {
+        QMessageBox::warning(
+            this,
+            "提示",
+            QString("员工已标记为离职，但人脸清理失败：\n%1\n\n"
+                    "可以稍后在人脸库管理或重新录入时处理。")
+                .arg(faceError),
+            QMessageBox::Ok);
     }
 
     this->accept();

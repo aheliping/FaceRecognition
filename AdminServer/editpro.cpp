@@ -12,7 +12,7 @@ Editpro::Editpro(QWidget *parent)
 {
     ui->setupUi(this);
     database = QSqlDatabase::addDatabase("QSQLITE");
-    database.setDatabaseName("admin.dat");
+    database.setDatabaseName("C:/hlp_code/8.QT-pro/FaceRecognition/database/admin.dat");
     if(!database.open())
     {
         qDebug()<<"数据库打开失败";

@@ -15,7 +15,7 @@ Login::Login(QWidget *parent)
     //添加数据库驱动
     sql = QSqlDatabase::addDatabase("QSQLITE");
     //设置数据库路径名
-    sql.setDatabaseName("admin.dat");
+    sql.setDatabaseName("C:/hlp_code/8.QT-pro/FaceRecognition/database/admin.dat");
 
     if(!sql.open())
     {

@@ -67,7 +67,7 @@ MainWindow::MainWindow(QWidget *parent)
     //添加数据库驱动
     sql = QSqlDatabase::addDatabase("QSQLITE");
     //设置数据库路径名
-    sql.setDatabaseName("admin.dat");
+    sql.setDatabaseName("C:/hlp_code/8.QT-pro/FaceRecognition/database/admin.dat");
 
     if(!sql.open())
     {
@@ -81,7 +81,7 @@ MainWindow::MainWindow(QWidget *parent)
 
         //员工信息表：人脸id，员工工号，员工姓名，性别，部门，职位，电话，状态，图片
         QString sql_create2 = QString("CREATE TABLE IF NOT EXISTS STAFF_INFO(face_id int,userid text unique,username text,"
-                                      "sex text,department text,position text,phone text unique,status text,image text)");
+                                      "sex text,department text,position text,phone text,status text,image text)");
 
         //考勤表：姓名，工号，部门，日期，上班打卡时间，签退时间，状态，相似度
         QString sql_create3 = QString("CREATE TABLE IF NOT EXISTS TIME_SHEET(username text,userid text,department text,"
@@ -92,15 +92,10 @@ MainWindow::MainWindow(QWidget *parent)
         QString sql_create4 = QString("CREATE TABLE IF NOT EXISTS TIME_SET(id int,work_start time,work_end time,interval int)");
 
         //员工反馈表：编号，时间，员工id，姓名，部门，问题类型，问题描述，处理状态（默认值：未处理）
-        QString sql_create5 = QString("CREATE TABLE IF NOT EXISTS QUESTION_SHEET(id int unique,commit_time text,userid text,name text, "
+        QString sql_create5 = QString("CREATE TABLE IF NOT EXISTS QUESTION_SHEET(id INTEGER PRIMARY KEY AUTOINCREMENT,commit_time text,userid text,name text, "
                                       "department text,question_type text,ques_dec text,status text default '未处理')");
 
         QSqlQuery query_create;
-        QString sql_drop = QString("DROP TABLE STAFF_INFO");
-        if(!query_create.exec(sql_drop))
-        {
-            qDebug()<<"失败";
-        }
         if(query_create.exec(sql_create))   //创建成功
         {
             //查询当前表中信息，如果为空，则插入一条管理员账号密码，以Md5加密的方式
@@ -322,14 +317,20 @@ void MainWindow::on_action_manager_triggered()
 void MainWindow::on_pushButton_editinfo_clicked()
 {
     Editinfo *ei = new Editinfo(this);
-    ei->exec();
+    if(ei->exec() == QDialog::Accepted)
+    {
+        on_pushButton_refresh_clicked();
+    }
 }
 
 //删除员工信息
 void MainWindow::on_pushButton_deleteinfo_clicked()
 {
     Delinfo *di = new Delinfo(this);
-    di->exec();
+    if(di->exec() == QDialog::Accepted)
+    {
+        on_pushButton_refresh_clicked();
+    }
 }
 
 //搜索员工信息
@@ -344,11 +345,11 @@ void MainWindow::on_pushButton_search_clicked()
     }
     else if(!ui->checkBox_sn->isChecked() && ui->checkBox_depart->isChecked())
     {
-        sql = QString("SELECT * FROM STAFF_INFO WHERE department = '%1'").arg(ui->comboBox_depart->currentText());
+        sql = QString("SELECT * FROM STAFF_INFO WHERE department = '%1' AND status != '已离职' ").arg(ui->comboBox_depart->currentText());
     }
     else if(ui->checkBox_sn->isChecked() && ui->checkBox_depart->isChecked())
     {
-        sql = QString("SELECT * FROM STAFF_INFO WHERE userid = '%1' and department = '%2'")
+        sql = QString("SELECT * FROM STAFF_INFO WHERE userid = '%1' AND department = '%2' AND status != '已离职' ")
         .arg(ui->lineEdit_sn->text()).arg(ui->comboBox_depart->currentText());
     }
     else
@@ -389,7 +390,7 @@ void MainWindow::on_pushButton_search_clicked()
 void MainWindow::on_pushButton_refresh_clicked()
 {
     ui->tableWidget_eminfo->setRowCount(0);
-    QString str = QString("SELECT * FROM STAFF_INFO ORDER BY userid ASC");
+    QString str = QString("SELECT * FROM STAFF_INFO WHERE status != '%1'").arg("已离职");
     QSqlQuery query;
     if(!query.exec(str))
     {
@@ -474,7 +475,7 @@ void MainWindow::on_pushButton_exportinfo_clicked()
     //写当前表格的每一行
     for(int row = 0;row < tableModel->rowCount();++row)
     {
-        if(ui->tableView_recording->isRowHidden(row))
+        if(ui->tableWidget_eminfo->isRowHidden(row))
             continue;
         QStringList fields;
         for(int col = 0;col < tableModel->columnCount();++col)
@@ -602,38 +603,49 @@ void MainWindow::on_pushButton_export_clicked()
 void MainWindow::on_pushButton_checkout_clicked()
 {
     QString str;
-    if(ui->checkBox_cname->isChecked())
+    if(ui->checkBox_cname->isChecked() && !ui->checkBox_cdate->isChecked() && !ui->checkBox_cdepartment->isChecked())
     {
-        str = QString("SELECT * FROM TIME_SHEET WHERE username = '%1'").arg(ui->lineEdit_cname->text());
+        str = QString("SELECT * FROM TIME_SHEET WHERE username = '%1'")
+                  .arg(ui->lineEdit_cname->text());
     }
-    else if(ui->checkBox_cdate->isChecked())
+    else if(!ui->checkBox_cname->isChecked() && ui->checkBox_cdate->isChecked() && !ui->checkBox_cdepartment->isChecked())
     {
-        str = QString("SELECT * FROM TIME_SHEET WHERE work_date = '%1'").arg(ui->dateEdit_cdate->date().toString("yyyy-MM-dd"));
+        str = QString("SELECT * FROM TIME_SHEET WHERE work_date BETWEEN '%1' AND '%2'")
+                  .arg(ui->dateEdit_cdate->date().toString("yyyy-MM-dd"))
+                  .arg(ui->dateEdit_cdate_2->date().toString("yyyy-MM-dd"));
     }
-    else if(ui->checkBox_cdepartment->isChecked())
+    else if(!ui->checkBox_cname->isChecked() && !ui->checkBox_cdate->isChecked() && ui->checkBox_cdepartment->isChecked())
     {
-        str = QString("SELECT * FROM TIME_SHEET WHERE department = '%1'").arg(ui->comboBox_cdepartment->currentText());
+        str = QString("SELECT * FROM TIME_SHEET WHERE department = '%1'")
+                  .arg(ui->comboBox_cdepartment->currentText());
     }
-    else if(ui->checkBox_cname->isChecked() && ui->checkBox_cdate->isChecked())
+    else if(ui->checkBox_cname->isChecked() && ui->checkBox_cdate->isChecked() && !ui->checkBox_cdepartment->isChecked())
     {
-        str = QString("SELECT * FROM TIME_SHEET WHERE username = '%1' AND work_date = '%2'")
-        .arg(ui->lineEdit_cname->text()).arg(ui->dateEdit_cdate->date().toString("yyyy-MM-dd"));
+        str = QString("SELECT * FROM TIME_SHEET WHERE username = '%1' AND work_date BETWEEN '%2' AND '%3'")
+                    .arg(ui->lineEdit_cname->text())
+                    .arg(ui->dateEdit_cdate->date().toString("yyyy-MM-dd"))
+                    .arg(ui->dateEdit_cdate_2->date().toString("yyyy-MM-dd"));
     }
-    else if(ui->checkBox_cname->isChecked() && ui->checkBox_cdepartment->isChecked())
+    else if(ui->checkBox_cname->isChecked() && !ui->checkBox_cdate->isChecked() && ui->checkBox_cdepartment->isChecked())
     {
         str = QString("SELECT * FROM TIME_SHEET WHERE username = '%1' AND department = '%2'")
-        .arg(ui->lineEdit_cname->text()).arg(ui->comboBox_cdepartment->currentText());
+                    .arg(ui->lineEdit_cname->text())
+                    .arg(ui->comboBox_cdepartment->currentText());
     }
-    else if(ui->checkBox_cdate->isChecked() && ui->checkBox_cdepartment->isChecked())
+    else if(!ui->checkBox_cname->isChecked() && ui->checkBox_cdate->isChecked() && ui->checkBox_cdepartment->isChecked())
     {
-        str = QString("SELECT * FROM TIME_SHEET WHERE work_date = '%1' AND department = '%2'")
-        .arg(ui->dateEdit_cdate->date().toString("yyyy-MM-dd")).arg(ui->comboBox_cdepartment->currentText());
+        str = QString("SELECT * FROM TIME_SHEET WHERE work_date BETWEEN '%1' AND '%2' AND department = '%3'")
+                    .arg(ui->dateEdit_cdate->date().toString("yyyy-MM-dd"))
+                    .arg(ui->dateEdit_cdate_2->date().toString("yyyy-MM-dd"))
+                    .arg(ui->comboBox_cdepartment->currentText());
     }
     else if(ui->checkBox_cname->isChecked() && ui->checkBox_cdate->isChecked() && ui->checkBox_cdepartment->isChecked())
     {
-        str = QString("SELECT * FROM TIME_SHEET WHERE username = '%1' AND work_date = '%2' AND department = '%3'")
-        .arg(ui->lineEdit_cname->text()).arg(ui->dateEdit_cdate->date().toString("yyyy-MM-dd"))
-            .arg(ui->comboBox_cdepartment->currentText());
+        str = QString("SELECT * FROM TIME_SHEET WHERE username = '%1' AND work_date BETWEEN '%2' AND '%3' AND department = '%4'")
+                        .arg(ui->lineEdit_cname->text())
+                        .arg(ui->dateEdit_cdate->date().toString("yyyy-MM-dd"))
+                        .arg(ui->dateEdit_cdate_2->date().toString("yyyy-MM-dd"))
+                        .arg(ui->comboBox_cdepartment->currentText());
     }
     else
     {
@@ -693,6 +705,11 @@ void MainWindow::on_action_timesetting_triggered()
 //保存设置工作时间
 void MainWindow::on_pushButton_save_clicked()
 {
+    if(ui->timeEdit_start->time() >= ui->timeEdit_end->time())
+    {
+        QMessageBox::warning(this,"提示","上班时间要早于下班时间",QMessageBox::Ok);
+        return ;
+    }
     QString str = QString("UPDATE TIME_SET SET work_start = '%1', work_end = '%2',interval = %3 WHERE id = %4")
     .arg(ui->timeEdit_start->time().toString("HH:mm:ss"))
         .arg(ui->timeEdit_end->time().toString("HH:mm:ss"))
@@ -916,7 +933,10 @@ void MainWindow::on_comboBox_status_currentTextChanged(const QString &arg1)
 void MainWindow::on_pushButton_editstatus_clicked()
 {
     Editpro *ep = new Editpro(this);
-    ep->exec();
+    if(ep->exec() == QDialog::Accepted)
+    {
+        on_pushButton_update_clicked();
+    }
 }
 
 //员工反馈界面的刷新按钮

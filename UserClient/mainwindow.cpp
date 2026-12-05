@@ -58,11 +58,14 @@ MainWindow::MainWindow(QWidget *parent)
 
     sp = new QTextToSpeech(this);
     //初始化人脸识别引擎
-    static ModelSetting FD_model("C:/SeetaFace/bin/model/fd_2_00.dat",SEETA_DEVICE_AUTO);
-    static ModelSetting PD_model("C:/SeetaFace/bin/model/pd_2_00_pts5.dat",SEETA_DEVICE_AUTO);
-    static ModelSetting FR_model("C:/SeetaFace/bin/model/fr_2_10.dat",SEETA_DEVICE_AUTO);
+    static ModelSetting FD_model("C:/hlp_code/8.QT-pro/FaceRecognition/models/SeetaFace/bin/model/fd_2_00.dat",SEETA_DEVICE_AUTO);
+    static ModelSetting PD_model("C:/hlp_code/8.QT-pro/FaceRecognition/models/SeetaFace/bin/model/pd_2_00_pts5.dat",SEETA_DEVICE_AUTO);
+    static ModelSetting FR_model("C:/hlp_code/8.QT-pro/FaceRecognition/models/SeetaFace/bin/model/fr_2_10.dat",SEETA_DEVICE_AUTO);
     engine = new FaceEngine(FD_model, PD_model, FR_model);
-    engine->Load("C:/hlp_code/8.QT-pro/FaceRecognition/faces.db");
+    if(!engine->Load("C:/hlp_code/8.QT-pro/FaceRecognition/database/faces.db"))
+    {
+        qDebug() << "人脸库加载失败";
+    }
 
     camera_list = QMediaDevices::videoInputs();//获取所有的摄像头信息
 
@@ -413,7 +416,7 @@ MainWindow::MainWindow(QWidget *parent)
     //数据库驱动
     database = QSqlDatabase::addDatabase("QSQLITE");
     //设置数据库路径名
-    database.setDatabaseName("C:/hlp_code/8.QT-pro/FaceRecognition/AdminServer/build/Desktop_Qt_6_8_3_MinGW_64_bit_Debug/admin.dat");
+    database.setDatabaseName("C:/hlp_code/8.QT-pro/FaceRecognition/database/admin.dat");
     if(!database.open())
     {
         qDebug() << "数据库打开失败";
@@ -556,7 +559,7 @@ void MainWindow::on_pushButton_register_clicked()
     /*注册成功*/
     QString te = QString("注册成功,姓名：%1，工号：%2").arg(ui->lineEdit_name->text()).arg(ui->lineEdit_SN->text());
     ui->label_success->setText(te); //更新界面
-    engine->Save("C:/hlp_code/8.QT-pro/FaceRecognition/faces.db");  //保存到人脸库
+    engine->Save("C:/hlp_code/8.QT-pro/FaceRecognition/database/faces.db");  //保存到人脸库
     sp->say(te);
 
     ui->pushButton_opencamera->setEnabled(false);
@@ -827,7 +830,11 @@ void MainWindow::on_action_contact_triggered()
 //反馈按钮的槽函数
 void MainWindow::on_pushButton_feedback_clicked()
 {
-    int count = 0;
+    if(!mSocket || mSocket->state() != QAbstractSocket::ConnectedState)
+    {
+        QMessageBox::warning(this,"提示","未连接服务器",QMessageBox::Ok);
+        return ;
+    }
     QString id = ui->lineEdit_userid->text();       //工号
     QString name = ui->lineEdit_fname->text();      //姓名
     QString department = ui->comboBox_depart->currentText();    //部门
@@ -860,8 +867,8 @@ void MainWindow::on_pushButton_feedback_clicked()
         return;
     }
 
-    QString str_se = QString("SELECT userid,username,department FROM STAFF_INFO WHERE userid = '%1' AND username = '%2' AND department = '%3'")
-                        .arg(id).arg(name).arg(department);
+    QString str_se = QString("SELECT username,department FROM STAFF_INFO WHERE userid = '%1'")
+                        .arg(id);
     QSqlQuery query_s;
     if(!query_s.exec(str_se))
     {
@@ -872,35 +879,21 @@ void MainWindow::on_pushButton_feedback_clicked()
     }
     if(!query_s.next())
     {
-        QMessageBox::warning(this,"提示","未查询到对应的id/姓名/部门人员",QMessageBox::Ok);
+        QMessageBox::warning(this,"提示","未查询到对应的工号人员",QMessageBox::Ok);
         return ;
     }
-
-    //获取当前问题反馈表的记录有多少条
-    QString sql_se = QString("SELECT * FROM QUESTION_SHEET");
-    QSqlQuery query_se;
-    if(!query_se.exec(sql_se))
-    {
-        qDebug() << "sql执行失败";
-        qDebug() << "错误sql语句" << sql_se;
-        qDebug()<< "错误信息" << query_se.lastError().text();
-        return ;
-    }
-    if(!query_se.next())
-    {
-        QMessageBox::warning(this,"提示","查询失败",QMessageBox::Ok);
-        return ;
-    }
-    do
-    {
-        count++;
-    }while(query_se.next());
+    ui->lineEdit_fname->setText(query_s.value(0).toString());
+    ui->comboBox_depart->setCurrentText(query_s.value(1).toString());
 
     QString time = QDateTime::currentDateTime().toString("yyyy-MM-dd hh:mm:ss");
-    QString sql = QString("INSERT INTO QUESTION_SHEET(id,commit_time,userid,name,department,question_type,ques_dec)"
-                          " VALUES(%1,'%2','%3','%4','%5','%6','%7')")
-                      .arg(count).arg(time).arg(id)
-                      .arg(name).arg(department).arg(protype).arg(problem);
+    QString sql = QString("INSERT INTO QUESTION_SHEET(commit_time,userid,name,department,question_type,ques_dec)"
+                          " VALUES('%1','%2','%3','%4','%5','%6')")
+                            .arg(time)
+                            .arg(id)
+                            .arg(ui->lineEdit_fname->text())
+                            .arg(ui->comboBox_depart->currentText())
+                            .arg(protype)
+                            .arg(problem);
     QSqlQuery query;
     if(!query.exec(sql))
     {
@@ -910,13 +903,23 @@ void MainWindow::on_pushButton_feedback_clicked()
         return ;
     }
 
+    QString sql_id = QString("SELECT id FROM QUESTION_SHEET");
+    QSqlQuery query_id;
+    if(!query_id.exec(sql_id))
+    {
+        qDebug() << "sql执行失败";
+        qDebug() << "错误sql语句" << sql_id;
+        qDebug()<< "错误信息" << query_id.lastError().text();
+        return ;
+    }
+    int proid = query.lastInsertId().toInt();
     //构造json对象
     QJsonObject obj;
-    obj.insert("proid",count);
+    obj.insert("proid",proid);
     obj.insert("time",time);
     obj.insert("id",id);
-    obj.insert("name",name);
-    obj.insert("department",department);
+    obj.insert("name",ui->lineEdit_fname->text());
+    obj.insert("department",ui->comboBox_depart->currentText());
     obj.insert("protype",protype);
     obj.insert("problem",problem);
     obj.insert("status","未处理");

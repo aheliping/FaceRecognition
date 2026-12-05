@@ -13,9 +13,9 @@ Editinfo::Editinfo(QWidget *parent)
 
 
     QObject::connect(ui->comboBox_edepartment,&QComboBox::currentIndexChanged,this,[this](int index){
+        ui->comboBox_eposition->clear();
         switch(index)
         {
-            ui->comboBox_eposition->clear();
         case 1:
             ui->comboBox_eposition->addItems({"人事经理","招聘专员","人事助理"});
             break;
@@ -36,7 +36,7 @@ Editinfo::Editinfo(QWidget *parent)
         }
     });
     sql = QSqlDatabase::addDatabase("QSQLITE");
-    sql.setDatabaseName("admin.dat");
+    sql.setDatabaseName("C:/hlp_code/8.QT-pro/FaceRecognition/database/admin.dat");
     if(!sql.open())
     {
         qDebug()<<"数据库打开失败";
@@ -63,6 +63,7 @@ void Editinfo::on_pushButton_saveedit_clicked()
         else
         {
             QMessageBox::warning(this,"提示","未输入姓名",QMessageBox::Ok);
+            return ;
         }
     }
 
@@ -76,6 +77,7 @@ void Editinfo::on_pushButton_saveedit_clicked()
         else
         {
             QMessageBox::warning(this,"提示","暂未选择性别",QMessageBox::Ok);
+            return ;
         }
     }
 
@@ -89,6 +91,7 @@ void Editinfo::on_pushButton_saveedit_clicked()
         else
         {
             QMessageBox::warning(this,"提示","暂未选择部门和职位",QMessageBox::Ok);
+            return ;
         }
     }
 
@@ -102,6 +105,7 @@ void Editinfo::on_pushButton_saveedit_clicked()
         else
         {
             QMessageBox::warning(this,"提示","电话未填写",QMessageBox::Ok);
+            return ;
         }
     }
     else if(ui->checkBox_name->isChecked() && ui->checkBox_sex->isChecked() && !ui->checkBox_departpos->isChecked() && ui->checkBox_phone->isChecked())

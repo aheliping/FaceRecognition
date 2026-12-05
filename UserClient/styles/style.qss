@@ -651,3 +651,17 @@ QPushButton#pushButton_cancelonn:disabled {
     border: 1px dashed #334155;
     color: #475569;
 }
+
+QPushButton#pushButton_recognition:enabled {
+    background-color: #3b82f6;
+    border: 1px solid #3b82f6;
+    color: #ffffff;
+    font-weight: 600;
+}
+
+QPushButton#pushButton_recognition:disabled {
+    background-color: #0b1220;
+    border: 1px dashed #475569;
+    color: #475569;
+    font-weight: 400;
+}

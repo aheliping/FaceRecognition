@@ -568,3 +568,100 @@ QToolTip {
     padding: 6px 8px;
     border-radius: 6px;
 }
+
+/* ============================================================
+   按钮可用 / 不可用状态
+   ============================================================ */
+
+/* 通用禁用状态 */
+QPushButton:disabled {
+    background-color: #111827;
+    border: 1px solid #334155;
+    color: #475569;
+}
+
+/* ---------------- 主按钮禁用 ---------------- */
+
+QPushButton#pushButton_register:disabled,
+QPushButton#pushButton_capture:disabled,
+QPushButton#pushButton_clockin:disabled,
+QPushButton#pushButton_recognition:disabled,
+QPushButton#pushButton_feedback:disabled,
+QPushButton#pushButton_startclock:disabled,
+QPushButton#pushButton_opencamera:disabled,
+QPushButton#pushButton_open:disabled,
+QPushButton#pushButton_save:disabled,
+QPushButton#pushButton_ensure:disabled,
+QPushButton#pushButton_search:disabled,
+QPushButton#pushButton_recount:disabled,
+QPushButton#pushButton_export:disabled,
+QPushButton#pushButton_exportinfo:disabled,
+QPushButton#pushButton_update:disabled,
+QPushButton#pushButton_editinfo:disabled,
+QPushButton#pushButton_editstatus:disabled {
+    background-color: #111827;
+    border: 1px dashed #475569;
+    color: #475569;
+    font-weight: 400;
+}
+
+/* 禁用时不要出现 hover / pressed 效果 */
+QPushButton#pushButton_register:disabled:hover,
+QPushButton#pushButton_capture:disabled:hover,
+QPushButton#pushButton_clockin:disabled:hover,
+QPushButton#pushButton_recognition:disabled:hover,
+QPushButton#pushButton_feedback:disabled:hover,
+QPushButton#pushButton_startclock:disabled:hover,
+QPushButton#pushButton_opencamera:disabled:hover,
+QPushButton#pushButton_open:disabled:hover,
+QPushButton#pushButton_save:disabled:hover,
+QPushButton#pushButton_ensure:disabled:hover,
+QPushButton#pushButton_search:disabled:hover,
+QPushButton#pushButton_recount:disabled:hover,
+QPushButton#pushButton_export:disabled:hover,
+QPushButton#pushButton_exportinfo:disabled:hover,
+QPushButton#pushButton_update:disabled:hover,
+QPushButton#pushButton_editinfo:disabled:hover,
+QPushButton#pushButton_editstatus:disabled:hover {
+    background-color: #111827;
+    border: 1px dashed #475569;
+    color: #475569;
+}
+
+/* ---------------- 危险按钮禁用 ---------------- */
+
+QPushButton#pushButton_closecamera:disabled,
+QPushButton#pushButton_stopclock:disabled,
+QPushButton#pushButton_deleteinfo:disabled,
+QPushButton#pushButton_deleteadmin:disabled,
+QPushButton#pushButton_del:disabled,
+QPushButton#pushButton_canceldel:disabled,
+QPushButton#pushButton_canceledit:disabled {
+    background-color: #111827;
+    border: 1px dashed #334155;
+    color: #475569;
+}
+
+/* ---------------- 次要按钮禁用 ---------------- */
+
+QPushButton#pushButton_clearform:disabled,
+QPushButton#pushButton_default:disabled,
+QPushButton#pushButton_cancelonn:disabled {
+    background-color: #0f172a;
+    border: 1px dashed #334155;
+    color: #475569;
+}
+
+QPushButton#pushButton_recognition:enabled {
+    background-color: #3b82f6;
+    border: 1px solid #3b82f6;
+    color: #ffffff;
+    font-weight: 600;
+}
+
+QPushButton#pushButton_recognition:disabled {
+    background-color: #0b1220;
+    border: 1px dashed #475569;
+    color: #475569;
+    font-weight: 400;
+}

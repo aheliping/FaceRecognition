@@ -107,7 +107,9 @@ MainWindow::MainWindow(QWidget *parent)
             //执行失败
             if(!query_staff.exec(str))
             {
-                QMessageBox::warning(this,"提示","查询失败",QMessageBox::Ok);
+                qDebug() << "sql执行失败";
+                qDebug() << "错误sql语句" << str;
+                qDebug()<< "错误信息" << query_staff.lastError().text();
                 return;
             }
             if(!query_staff.next()) //未找到记录则直接退出
@@ -126,7 +128,9 @@ MainWindow::MainWindow(QWidget *parent)
             QString sql_time = QString("SELECT work_start,work_end,interval FROM TIME_SET WHERE id = 1");
             if(!query_time.exec(sql_time))
             {
-                QMessageBox::warning(this, "提示", "查询失败",QMessageBox::Ok);
+                qDebug() << "sql执行失败";
+                qDebug() << "错误sql语句" << sql_time;
+                qDebug()<< "错误信息" << query_time.lastError().text();
                 return;
             }
             if (!query_time.next())    //获取数据库中的上班时间、下班时间和打卡间隔
@@ -149,8 +153,9 @@ MainWindow::MainWindow(QWidget *parent)
             //执行失败
             if (!query_se.exec(str_se))
             {
-                qDebug() << "查询考勤记录失败:" << query_se.lastError().text();
-                QMessageBox::warning(this, "提示", "查询考勤记录失败", QMessageBox::Ok);
+                qDebug() << "sql执行失败";
+                qDebug() << "错误sql语句" << str_se;
+                qDebug()<< "错误信息" << query_se.lastError().text();
                 return;
             }
 
@@ -178,7 +183,9 @@ MainWindow::MainWindow(QWidget *parent)
 
                     if (!query_in.exec(str_in))
                     {
-                        sp->say("打卡失败");
+                        qDebug() << "sql执行失败";
+                        qDebug() << "错误sql语句" << str_in;
+                        qDebug()<< "错误信息" << query_in.lastError().text();
                         return;
                     }
 
@@ -196,7 +203,9 @@ MainWindow::MainWindow(QWidget *parent)
 
                     if (!query_in.exec(str_in))
                     {
-                        sp->say("打卡失败");
+                        qDebug() << "sql执行失败";
+                        qDebug() << "错误sql语句" << str_in;
+                        qDebug()<< "错误信息" << query_in.lastError().text();
                         return;
                     }
                     ui->label_status->setText(start_status);
@@ -247,9 +256,9 @@ MainWindow::MainWindow(QWidget *parent)
 
                     if (!query_up.exec(str_up))
                     {
-                        qDebug() << "下班打卡失败:" << query_up.lastError().text();
-                        QMessageBox::warning(this, "提示", "打卡失败，请重试", QMessageBox::Ok);
-                        sp->say("打卡失败");
+                        qDebug() << "sql执行失败";
+                        qDebug() << "错误sql语句" << str_up;
+                        qDebug()<< "错误信息" << query_up.lastError().text();
                         return;
                     }
                     ui->label_status->setText(end_status);
@@ -287,7 +296,9 @@ MainWindow::MainWindow(QWidget *parent)
             QSqlQuery query_id;
             if(!query_id.exec(str))
             {
-                QMessageBox::warning(this,"提示","查询失败",QMessageBox::Ok);
+                qDebug() << "sql执行失败";
+                qDebug() << "错误sql语句" << str;
+                qDebug()<< "错误信息" << query_id.lastError().text();
                 return;
             }
             if(!query_id.next())
@@ -303,7 +314,9 @@ MainWindow::MainWindow(QWidget *parent)
             QSqlQuery query_str2;
             if(!query_str2.exec(str2))
             {
-                QMessageBox::warning(this,"提示","查询失败",QMessageBox::Ok);
+                qDebug() << "sql执行失败";
+                qDebug() << "错误sql语句" << str2;
+                qDebug()<< "错误信息" << query_str2.lastError().text();
                 return ;
             }
             int row = 0;
@@ -364,7 +377,9 @@ MainWindow::MainWindow(QWidget *parent)
     database.setDatabaseName("C:/hlp_code/8.QT-pro/FaceRecognition/AdminServer/build/Desktop_Qt_6_8_3_MinGW_64_bit_Debug/admin.dat");
     if(!database.open())
     {
-        qDebug()<<"数据库打开失败";
+        qDebug() << "数据库打开失败";
+        qDebug() << database.lastError().text();
+        return ;
     }
 
 }
@@ -501,7 +516,9 @@ void MainWindow::on_pushButton_register_clicked()
     QSqlQuery query;
     if(!query.exec(str))
     {
-        QMessageBox::warning(this,"提示","注册失败",QMessageBox::Ok);
+        qDebug() << "sql执行失败";
+        qDebug() << "错误sql语句" << str;
+        qDebug()<< "错误信息" << query.lastError().text();
         return ;
     }
     /*注册成功*/
@@ -561,7 +578,9 @@ void MainWindow::on_action_cclockin_triggered()
     }
     else
     {
-        qDebug()<<query.lastError().text();
+        qDebug() << "sql执行失败";
+        qDebug() << "错误sql语句" << str;
+        qDebug()<< "错误信息" << query.lastError().text();
     }
 }
 
@@ -776,7 +795,7 @@ void MainWindow::on_action_contact_triggered()
 //反馈按钮的槽函数
 void MainWindow::on_pushButton_feedback_clicked()
 {
-    int count = 1;
+    int count = 0;
     QString id = ui->lineEdit_userid->text();       //工号
     QString name = ui->lineEdit_fname->text();      //姓名
     QString department = ui->comboBox_depart->currentText();    //部门
@@ -814,7 +833,9 @@ void MainWindow::on_pushButton_feedback_clicked()
     QSqlQuery query_s;
     if(!query_s.exec(str_se))
     {
-        QMessageBox::warning(this,"提示","查询失败",QMessageBox::Ok);
+        qDebug() << "sql执行失败";
+        qDebug() << "错误sql语句" << str_se;
+        qDebug()<< "错误信息" << query_s.lastError().text();
         return ;
     }
     if(!query_s.next())
@@ -828,13 +849,21 @@ void MainWindow::on_pushButton_feedback_clicked()
     QSqlQuery query_se;
     if(!query_se.exec(sql_se))
     {
+        qDebug() << "sql执行失败";
+        qDebug() << "错误sql语句" << sql_se;
+        qDebug()<< "错误信息" << query_se.lastError().text();
+        return ;
+    }
+    if(!query_se.next())
+    {
         QMessageBox::warning(this,"提示","查询失败",QMessageBox::Ok);
         return ;
     }
-    while(query_se.next())
+    do
     {
         count++;
-    }
+    }while(query_se.next());
+
     QString time = QDateTime::currentDateTime().toString("yyyy-MM-dd hh:mm:ss");
     QString sql = QString("INSERT INTO QUESTION_SHEET(id,commit_time,userid,name,department,question_type,ques_dec)"
                           " VALUES(%1,'%2','%3','%4','%5','%6','%7')")
@@ -843,8 +872,9 @@ void MainWindow::on_pushButton_feedback_clicked()
     QSqlQuery query;
     if(!query.exec(sql))
     {
-        qDebug() << query.lastError().text();
-        QMessageBox::warning(this,"提示","提交至数据库失败",QMessageBox::Ok);
+        qDebug() << "sql执行失败";
+        qDebug() << "错误sql语句" << sql;
+        qDebug()<< "错误信息" << query.lastError().text();
         return ;
     }
 

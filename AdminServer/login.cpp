@@ -52,12 +52,14 @@ Login::Login(QWidget *parent)
         }
         else
         {
-            QMessageBox::warning(this,"提示","建表失败",QMessageBox::Ok);
+            qDebug() << "sql执行失败";
+            qDebug() << "错误sql语句" << sql_create;
+            qDebug()<< "错误信息" << query_create.lastError().text();
         }
     }
     else
     {
-        QMessageBox::warning(this,"提示","数据库打开失败",QMessageBox::Ok);
+        qDebug() << "数据库打开失败,错误信息" << sql.lastError().text();
     }
 }
 
@@ -86,12 +88,13 @@ void Login::on_pushButton_login_clicked()
     QSqlQuery query;
     if(!query.exec(str)) //查询到了就判断和数据库中的信息是否一致
     {
-        QMessageBox::warning(this,"提示","暂无管理员信息",QMessageBox::Ok);
+        qDebug() << "sql执行失败";
+        qDebug() << "错误sql语句" << str;
+        qDebug()<< "错误信息" << query.lastError().text();
+        return ;
     }
     if(query.next())
     {
-        QMessageBox box;
-
         QMessageBox::information(this,"提示","登录成功",QMessageBox::Ok);
         this->accept();
         login_status = true;

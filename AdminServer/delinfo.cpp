@@ -37,7 +37,9 @@ void Delinfo::on_pushButton_deli_clicked()
     QSqlQuery query_select;
     if(!query_select.exec(str_select))
     {
-        QMessageBox::warning(this,"提示","查询失败",QMessageBox::Ok);
+        qDebug() << "sql执行失败";
+        qDebug() << "错误sql语句" << str_select;
+        qDebug()<< "错误信息" << query_select.lastError().text();
         return ;
     }
     if(!query_select.next())
@@ -113,7 +115,9 @@ void Delinfo::on_pushButton_deli_clicked()
     QSqlQuery query_del;
     if(!query_del.exec(str_del))
     {
-        QMessageBox::warning(this,"提示","删除失败",QMessageBox::Ok);
+        qDebug() << "sql执行失败";
+        qDebug() << "错误sql语句" << str_del;
+        qDebug()<< "错误信息" << query_del.lastError().text();
         return ;
     }
     QMessageBox::information(this,"提示","删除成功",QMessageBox::Ok);

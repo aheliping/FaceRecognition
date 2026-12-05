@@ -114,11 +114,15 @@ MainWindow::MainWindow(QWidget *parent)
         }
         if(!query_create.exec(sql_create2))
         {
-            qDebug()<<"员工信息表创建失败";
+            qDebug() << "sql执行失败";
+            qDebug() << "错误sql语句" << sql_create2;
+            qDebug()<< "员工信息表创建失败,错误信息" << query_create.lastError().text();
         }
         if(!query_create.exec(sql_create3))
         {
-            qDebug()<<"考勤表创建失败";
+            qDebug() << "sql执行失败";
+            qDebug() << "错误sql语句" << sql_create3;
+            qDebug()<<"考勤表创建失败,错误信息" << query_create.lastError().text();
         }
         if(query_create.exec(sql_create4))
         {
@@ -136,12 +140,14 @@ MainWindow::MainWindow(QWidget *parent)
         }
         if(!query_create.exec(sql_create5))
         {
-            qDebug()<<"员工反馈表创建失败";
+            qDebug() << "sql执行失败";
+            qDebug() << "错误sql语句" << sql_create5;
+            qDebug()<<"员工反馈表创建失败,错误信息" << query_create.lastError().text();
         }
     }
     else
     {
-        QMessageBox::warning(this,"提示","数据库打开失败",QMessageBox::Ok);
+        qDebug()<<"数据库打开失败：" << sql.lastError().text();
     }
 
 }
@@ -340,11 +346,19 @@ void MainWindow::on_pushButton_search_clicked()
     }
     if(!query.exec(sql))
     {
-        QMessageBox::warning(this,"提示","未查询到相关信息",QMessageBox::Ok);
+        qDebug() << "sql执行失败";
+        qDebug() << "错误sql语句" << sql;
+        qDebug()<<"员工反馈表创建失败,错误信息" << query.lastError().text();
         return ;
     }
     ui->tableWidget_eminfo->setRowCount(0);
-    while(query.next())
+    if(!query.next())
+    {
+        QMessageBox::warning(this,"提示","未查询到信息",QMessageBox::Ok);
+        return ;
+    }
+
+    do
     {
         int row = ui->tableWidget_eminfo->rowCount();
         ui->tableWidget_eminfo->insertRow(row);    //插入行
@@ -357,7 +371,7 @@ void MainWindow::on_pushButton_search_clicked()
         ui->tableWidget_eminfo->setItem(row,6,new QTableWidgetItem(query.value(6).toString()));
         ui->tableWidget_eminfo->setItem(row,7,new QTableWidgetItem(query.value(7).toString()));
         ui->label_count->setText(QString("总计：%1 名员工").arg(ui->tableWidget_eminfo->rowCount()));
-    }
+    }while(query.next());
 }
 
 //员工管理界面的刷新按钮
@@ -368,10 +382,17 @@ void MainWindow::on_pushButton_refresh_clicked()
     QSqlQuery query;
     if(!query.exec(str))
     {
-        QMessageBox::warning(this,"提示","查询失败");
+        qDebug() << "sql执行失败";
+        qDebug() << "错误sql语句" << str;
+        qDebug()<<"查询员工信息失败,错误信息" << query.lastError().text();
         return ;
     }
-    while(query.next())
+    if(!query.next())
+    {
+        QMessageBox::warning(this,"提示","未查询到员工信息",QMessageBox::Ok);
+        return ;
+    }
+    do
     {
         int row = ui->tableWidget_eminfo->rowCount();
         ui->tableWidget_eminfo->insertRow(row);    //插入行
@@ -384,7 +405,7 @@ void MainWindow::on_pushButton_refresh_clicked()
         ui->tableWidget_eminfo->setItem(row,6,new QTableWidgetItem(query.value(6).toString()));
         ui->tableWidget_eminfo->setItem(row,7,new QTableWidgetItem(query.value(7).toString()));
         ui->label_count->setText(QString("总计：%1 名员工").arg(ui->tableWidget_eminfo->rowCount()));
-    }
+    }while(query.next());
 }
 
 //员工管理界面：导出员工信息
@@ -473,10 +494,12 @@ void MainWindow::on_pushButton_recount_clicked()
     QSqlQuery query;
     if(!query.exec(str))
     {
-        QMessageBox::warning(this,"提示","查询失败",QMessageBox::Ok);
+        qDebug() << "sql执行失败";
+        qDebug() << "错误sql语句" << str;
+        qDebug()<<"查询员工考勤信息失败,错误信息" << query.lastError().text();
         return ;
     }
-    while(query.next())
+    do
     {
         model_clock->setItem(row,0,new QStandardItem(query.value(0).toString()));
         model_clock->setItem(row,1,new QStandardItem(query.value(1).toString()));
@@ -487,7 +510,7 @@ void MainWindow::on_pushButton_recount_clicked()
         model_clock->setItem(row,6,new QStandardItem(query.value(6).toString()));
         model_clock->setItem(row,7,new QStandardItem(query.value(7).toString()));
         row++;
-    }
+    }while(query.next());
 }
 
 //报表统计界面的导出按钮
@@ -605,12 +628,19 @@ void MainWindow::on_pushButton_checkout_clicked()
     QSqlQuery query;
     if(!query.exec(str))
     {
-        QMessageBox::warning(this,"提示","查询失败",QMessageBox::Ok);
+        qDebug() << "sql执行失败";
+        qDebug() << "错误sql语句" << str;
+        qDebug()<<"查询员工考勤信息失败,错误信息" << query.lastError().text();
         return ;
     }
     int row = 0;
     model_clock->removeRows(row,model_clock->rowCount());
-    while(query.next())
+    if(!query.next())
+    {
+        QMessageBox::warning(this,"提示","未查询到相关考勤信息",QMessageBox::Ok);
+        return ;
+    }
+    do
     {
         model_clock->setItem(row,0,new QStandardItem(query.value(0).toString()));
         model_clock->setItem(row,1,new QStandardItem(query.value(1).toString()));
@@ -621,7 +651,7 @@ void MainWindow::on_pushButton_checkout_clicked()
         model_clock->setItem(row,6,new QStandardItem(query.value(6).toString()));
         model_clock->setItem(row,7,new QStandardItem(query.value(7).toString()));
         row++;
-    }
+    }while(query.next());
 }
 
 //action:考勤时间设置
@@ -632,7 +662,9 @@ void MainWindow::on_action_timesetting_triggered()
     QSqlQuery query;
     if(!query.exec(str))
     {
-        QMessageBox::warning(this,"提示","未查询到考勤时间",QMessageBox::Ok);
+        qDebug() << "sql执行失败";
+        qDebug() << "错误sql语句" << str;
+        qDebug() << "考勤时间查询失败,错误信息" << query.lastError().text();
         return ;
     }
     if(query.next())
@@ -654,7 +686,9 @@ void MainWindow::on_pushButton_save_clicked()
     QSqlQuery query;
     if(!query.exec(str))
     {
-        QMessageBox::warning(this,"提示","保存失败",QMessageBox::Ok);
+        qDebug() << "sql执行失败";
+        qDebug() << "错误sql语句" << str;
+        qDebug() << "保存工作时间失败,错误信息" << query.lastError().text();
         return ;
     }
     QMessageBox::warning(this,"提示","保存成功",QMessageBox::Ok);
@@ -667,6 +701,12 @@ void MainWindow::on_pushButton_save_clicked()
             ui->timeEdit_end->setTime(query.value(1).toTime());
             ui->spinBox_interval->setValue(query.value(2).toInt());
         }
+    }
+    else
+    {
+        qDebug() << "sql执行失败";
+        qDebug() << "错误sql语句" << str2;
+        qDebug() << "保存工作时间失败,错误信息" << query.lastError().text();
     }
 }
 
@@ -682,16 +722,19 @@ void MainWindow::on_pushButton_default_clicked()
     QSqlQuery query;
     if(!query.exec(str))
     {
-        QMessageBox::warning(this,"提示","恢复默认失败",QMessageBox::Ok);
+        qDebug() << "sql执行失败";
+        qDebug() << "错误sql语句" << str;
+        qDebug() << "恢复默认工作时间失败,错误信息" << query.lastError().text();
         return ;
     }
-
 
     QString str2 = QString("SELECT work_start,work_end,interval FROM TIME_SET WHERE id = 1");
     QSqlQuery query2;
     if(!query2.exec(str2))
     {
-        QMessageBox::warning(this,"提示","查询失败",QMessageBox::Ok);
+        qDebug() << "sql执行失败";
+        qDebug() << "错误sql语句" << str2;
+        qDebug() << "刷新时间失败,错误信息" << query2.lastError().text();
         return ;
     }
     if(query2.next())
@@ -724,13 +767,20 @@ void MainWindow::on_pushButton_deleteadmin_clicked()
     QSqlQuery query;
     if(!query.exec(str))
     {
-        QMessageBox::warning(this,"提示","查询失败",QMessageBox::Ok);
+        qDebug() << "sql执行失败";
+        qDebug() << "错误sql语句" << str;
+        qDebug() << "删除管理员失败,错误信息" << query.lastError().text();
         return ;
     }
-    while(query.next())
+    if(!query.next())
+    {
+        QMessageBox::warning(this,"提示","未查询到管理员信息",QMessageBox::Ok);
+        return ;
+    }
+    do
     {
         ui->comboBox_admin->addItem(query.value(0).toString());
-    }
+    }while(query.next());
 }
 
 //添加管理员信息到数据库
@@ -746,7 +796,10 @@ void MainWindow::on_pushButton_ensure_clicked()
     QSqlQuery query;
     if(!query.exec(str))
     {
-        QMessageBox::warning(this,"提示","添加失败，已存在该管理员信息，请重新输入",QMessageBox::Ok);
+        qDebug() << "sql执行失败";
+        qDebug() << "错误sql语句" << str;
+        qDebug() << "添加管理员失败,错误信息" << query.lastError().text();
+        QMessageBox::warning(this,"提示","添加失败",QMessageBox::Ok);
         ui->lineEdit_username->clear();
         ui->lineEdit_passwd->clear();
     }
@@ -775,6 +828,9 @@ void MainWindow::on_pushButton_del_clicked()
         QSqlQuery query;
         if(!query.exec(str))
         {
+            qDebug() << "sql执行失败";
+            qDebug() << "错误sql语句" << str;
+            qDebug() << "删除管理员失败,错误信息" << query.lastError().text();
             QMessageBox::warning(this,"提示","删除失败",QMessageBox::Ok);
             return ;
         }
@@ -784,13 +840,20 @@ void MainWindow::on_pushButton_del_clicked()
         QSqlQuery query_sl;
         if(!query_sl.exec(str_sl))
         {
-            QMessageBox::warning(this,"提示","查询失败",QMessageBox::Ok);
+            qDebug() << "sql执行失败";
+            qDebug() << "错误sql语句" << str;
+            qDebug() << "查询管理员失败,错误信息" << query.lastError().text();
             return ;
         }
-        while(query_sl.next())
+        if(!query.next())
+        {
+            QMessageBox::warning(this,"提示","未查询到管理员",QMessageBox::Ok);
+            return ;
+        }
+        do
         {
             ui->comboBox_admin->addItem(query_sl.value(0).toString());
-        }
+        }while(query_sl.next());
     }
 }
 
@@ -810,10 +873,17 @@ void MainWindow::on_comboBox_status_currentTextChanged(const QString &arg1)
     QSqlQuery query;
     if(!query.exec(str))
     {
-        QMessageBox::warning(this,"提示","查询失败");
+        qDebug() << "sql执行失败";
+        qDebug() << "错误sql语句" << str;
+        qDebug() << "查询反馈消息失败,错误信息" << query.lastError().text();
         return ;
     }
-    while(query.next())
+    if(!query.next())
+    {
+        QMessageBox::warning(this,"提示","未查询到反馈消息",QMessageBox::Ok);
+        return ;
+    }
+    do
     {
         model->setItem(row,0,new QStandardItem(query.value(0).toString()));
         model->setItem(row,1,new QStandardItem(query.value(1).toString()));
@@ -824,7 +894,7 @@ void MainWindow::on_comboBox_status_currentTextChanged(const QString &arg1)
         model->setItem(row,6,new QStandardItem(query.value(6).toString()));
         model->setItem(row,7,new QStandardItem(query.value(7).toString()));
         row++;
-    }
+    }while(query.next());
 }
 
 //变更反馈处理状态
@@ -844,10 +914,17 @@ void MainWindow::on_pushButton_update_clicked()
     QSqlQuery query;
     if(!query.exec(str))
     {
-        QMessageBox::warning(this,"提示","刷新失败",QMessageBox::Ok);
+        qDebug() << "sql执行失败";
+        qDebug() << "错误sql语句" << str;
+        qDebug() << "刷新反馈消息失败,错误信息" << query.lastError().text();
         return ;
     }
-    while(query.next())
+    if(!query.next())
+    {
+        QMessageBox::warning(this,"提示","未查询到反馈信息",QMessageBox::Ok);
+        return ;
+    }
+    do
     {
         model->setItem(row,0,new QStandardItem(query.value(0).toString()));
         model->setItem(row,1,new QStandardItem(query.value(1).toString()));
@@ -858,5 +935,5 @@ void MainWindow::on_pushButton_update_clicked()
         model->setItem(row,6,new QStandardItem(query.value(6).toString()));
         model->setItem(row,7,new QStandardItem(query.value(7).toString()));
         row++;
-    }
+    }while(query.next());
 }

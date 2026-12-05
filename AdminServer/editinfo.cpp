@@ -3,6 +3,7 @@
 
 #include <QSqlQuery>
 #include <QMessageBox>
+#include <QSqlError>
 
 Editinfo::Editinfo(QWidget *parent)
     : QDialog(parent)
@@ -201,7 +202,9 @@ void Editinfo::on_pushButton_saveedit_clicked()
     QSqlQuery query;
     if(!query.exec(str))
     {
-        qDebug()<<"更新失败";
+        qDebug() << "sql执行失败";
+        qDebug() << "错误sql语句" << str;
+        qDebug()<< "错误信息" << query.lastError().text();
         return ;
     }
     QMessageBox::information(this,"提示","更新成功",QMessageBox::Ok);

@@ -4,6 +4,7 @@
 #include <QDebug>
 #include <QMessageBox>
 #include <QSqlQuery>
+#include <QSqlError>
 
 Editpro::Editpro(QWidget *parent)
     : QDialog(parent)
@@ -30,9 +31,12 @@ void Editpro::on_pushButton_yes_clicked()
     QSqlQuery query;
     if(!query.exec(str))
     {
-        QMessageBox::warning(this,"提示","更新失败",QMessageBox::Ok);
+        qDebug() << "sql执行失败";
+        qDebug() << "错误sql语句" << str;
+        qDebug()<< "错误信息" << query.lastError().text();
         return ;
     }
+    QMessageBox::information(this,"提示","更新成功",QMessageBox::Ok);
     this->accept();
 }
 

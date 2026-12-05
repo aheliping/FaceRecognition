@@ -26,6 +26,13 @@ MainWindow::MainWindow(QWidget *parent)
 {
     ui->setupUi(this);
 
+    QFile file(":/styles/style.qss");
+    if (file.open(QFile::ReadOnly)) {
+        QString styleSheet = QLatin1String(file.readAll());
+        qApp->setStyleSheet(styleSheet);
+        file.close();
+    }
+
     QLabel *label = new QLabel(this);
     label->setText(QString("%1").arg(QDateTime::currentDateTime().toString("yyyy-MM-dd hh:mm:ss")));
     ui->statusbar->addWidget(label);
@@ -945,3 +952,5 @@ void MainWindow::on_pushButton_update_clicked()
         row++;
     }while(query.next());
 }
+
+

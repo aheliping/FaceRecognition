@@ -8,12 +8,21 @@
 #include <QMediaDevices>
 #include <QSqlQuery>
 #include <QSqlError>
+#include <QFile>
 
 MainWindow::MainWindow(QWidget *parent)
     : QMainWindow(parent)
     , ui(new Ui::MainWindow)
 {
     ui->setupUi(this);
+
+    QFile file(":/styles/style.qss");
+    if (file.open(QFile::ReadOnly)) {
+        QString styleSheet = QLatin1String(file.readAll());
+        qApp->setStyleSheet(styleSheet);
+        file.close();
+    }
+
     ui->stackedWidget->setCurrentIndex(0);
     ui->groupBox->setVisible(false);
     ui->groupBox_2->setVisible(false);

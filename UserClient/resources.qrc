@@ -1,0 +1,6 @@
+<RCC>
+    <qresource prefix="/style"/>
+    <qresource prefix="/">
+        <file>styles/style.qss</file>
+    </qresource>
+</RCC>

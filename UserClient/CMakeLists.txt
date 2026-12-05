@@ -1,6 +1,6 @@
 cmake_minimum_required(VERSION 3.19)
 project(UserClient LANGUAGES CXX)
-
+set(CMAKE_AUTORCC ON)
 find_package(Qt6 6.5 REQUIRED COMPONENTS Core Widgets Sql Network Multimedia MultimediaWidgets TextToSpeech)
 
 qt_standard_project_setup()
@@ -12,6 +12,7 @@ qt_add_executable(UserClient
     mainwindow.h
     mainwindow.ui
     connection.h connection.cpp connection.ui
+    resources.qrc
 )
 
 target_link_libraries(UserClient

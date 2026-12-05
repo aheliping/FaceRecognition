@@ -1,6 +1,6 @@
 cmake_minimum_required(VERSION 3.19)
 project(AdminServer LANGUAGES CXX)
-
+set(CMAKE_AUTORCC ON)
 find_package(Qt6 6.5 REQUIRED COMPONENTS Core Widgets Sql Network)
 
 qt_standard_project_setup()
@@ -16,6 +16,7 @@ qt_add_executable(AdminServer
     editinfo.h editinfo.cpp editinfo.ui
     delinfo.h delinfo.cpp delinfo.ui
     editpro.h editpro.cpp editpro.ui
+    resources.qrc
 )
 
 target_link_libraries(AdminServer

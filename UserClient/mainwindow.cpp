@@ -210,6 +210,33 @@ MainWindow::MainWindow(QWidget *parent)
                     ui->label_status->setText(start_status);
                     sp->say("打卡成功");
                 }
+                else
+                {
+                    if (nowTime >= endtime)
+                    {
+                        end_status = "正常";
+                    }
+                    else
+                    {
+                        end_status = "早退";
+                    }
+                    //插入员工姓名，工号，部门，日期，上班状态
+                    QString str_in = QString("INSERT INTO TIME_SHEET(username,userid,department,work_date,end_time,start_status,end_status,similar) "
+                                             "VALUES('%1','%2','%3','%4','%5','%6','%7','%8')")
+                                         .arg(name).arg(id).arg(department).arg(today).arg(nowTime.toString("HH:mm:ss"))
+                                         .arg("未打卡").arg(end_status).arg(similarity);
+                    QSqlQuery query_in;
+
+                    if (!query_in.exec(str_in))
+                    {
+                        qDebug() << "sql执行失败";
+                        qDebug() << "错误sql语句" << str_in;
+                        qDebug()<< "错误信息" << query_in.lastError().text();
+                        return;
+                    }
+                    ui->label_status->setText(end_status);
+                    sp->say("下班打卡成功");
+                }
             }
             else    // 今天已经有记录
             {
@@ -263,25 +290,6 @@ MainWindow::MainWindow(QWidget *parent)
                         }
                         ui->label_status->setText(end_status);
                         sp->say("下班啦，辛苦了");
-                    }
-                    else
-                    {
-                        //插入员工姓名，工号，部门，日期，上班状态
-                        QString str_in = QString("INSERT INTO TIME_SHEET(username,userid,department,work_date,end_time,start_status,end_status,similar) "
-                                                 "VALUES('%1','%2','%3','%4','%5','%6','%7','%8')")
-                                             .arg(name).arg(id).arg(department).arg(today).arg(nowTime.toString("HH:mm:ss"))
-                                             .arg(start_status).arg(end_status).arg(similarity);
-                        QSqlQuery query_in;
-
-                        if (!query_in.exec(str_in))
-                        {
-                            qDebug() << "sql执行失败";
-                            qDebug() << "错误sql语句" << str_in;
-                            qDebug()<< "错误信息" << query_in.lastError().text();
-                            return;
-                        }
-                        ui->label_status->setText(start_status);
-                        sp->say("下班打卡成功");
                     }
                 }
             }

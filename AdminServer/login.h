@@ -28,7 +28,7 @@ signals:
 private:
     Ui::Login *ui;
     QSqlDatabase sql;
-    bool login_status;
+    bool login_status = false;
 };
 
 #endif // LOGIN_H

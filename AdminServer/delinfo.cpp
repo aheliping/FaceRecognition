@@ -101,7 +101,7 @@ void Delinfo::on_pushButton_deli_clicked()
                 int ret = faceDb.Delete(faceId);
                 if (ret <= 0)
                 {
-                    faceError = QString("人脸库中没有该 face_id:").arg(faceId);
+                    faceError = QString("人脸库中没有该 face_id: %1").arg(faceId);
                 }
                 else if (!faceDb.Save(FACE_DB_PATH))
                 {

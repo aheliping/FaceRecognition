@@ -63,11 +63,7 @@ private slots:
 
     void on_pushButton_recognition_clicked();
 
-    void openCamera(int index);
-
-    void openCamera2(int index);
-
-    void openCamera3(int index);
+    void on_pushButton_open_clicked();
 
 private:
     Ui::MainWindow *ui;

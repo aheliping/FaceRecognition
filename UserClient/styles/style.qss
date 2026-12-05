@@ -36,13 +36,25 @@ QLabel#label_success {
     font-weight: 600;
 }
 
-QLabel#label_status {
+QLabel#label_status,
+QLabel#label_clock_status {
     color: #60a5fa;
     font-weight: 700;
 }
 
 QLabel#label_count {
     color: #94a3b8;
+    font-weight: 600;
+}
+
+QLabel#label_date {
+    color: #94a3b8;
+}
+
+QLabel#label_start_time,
+QLabel#label_endtime,
+QLabel#label_intervaltime {
+    color: #cbd5e1;
     font-weight: 600;
 }
 
@@ -87,6 +99,8 @@ QPushButton#pushButton_clockin,
 QPushButton#pushButton_recognition,
 QPushButton#pushButton_feedback,
 QPushButton#pushButton_startclock,
+QPushButton#pushButton_opencamera,
+QPushButton#pushButton_open,
 QPushButton#pushButton_save,
 QPushButton#pushButton_ensure,
 QPushButton#pushButton_search,
@@ -108,6 +122,8 @@ QPushButton#pushButton_clockin:hover,
 QPushButton#pushButton_recognition:hover,
 QPushButton#pushButton_feedback:hover,
 QPushButton#pushButton_startclock:hover,
+QPushButton#pushButton_opencamera:hover,
+QPushButton#pushButton_open:hover,
 QPushButton#pushButton_save:hover,
 QPushButton#pushButton_ensure:hover,
 QPushButton#pushButton_search:hover,
@@ -127,6 +143,8 @@ QPushButton#pushButton_clockin:pressed,
 QPushButton#pushButton_recognition:pressed,
 QPushButton#pushButton_feedback:pressed,
 QPushButton#pushButton_startclock:pressed,
+QPushButton#pushButton_opencamera:pressed,
+QPushButton#pushButton_open:pressed,
 QPushButton#pushButton_save:pressed,
 QPushButton#pushButton_ensure:pressed,
 QPushButton#pushButton_search:pressed,
@@ -192,7 +210,8 @@ QComboBox,
 QSpinBox,
 QDateEdit,
 QTimeEdit,
-QTextEdit {
+QTextEdit,
+QPlainTextEdit {
     background-color: #0b1220;
     border: 1px solid #334155;
     border-radius: 8px;
@@ -207,7 +226,8 @@ QComboBox:focus,
 QSpinBox:focus,
 QDateEdit:focus,
 QTimeEdit:focus,
-QTextEdit:focus {
+QTextEdit:focus,
+QPlainTextEdit:focus {
     border: 1px solid #3b82f6;
 }
 
@@ -216,7 +236,8 @@ QComboBox:disabled,
 QSpinBox:disabled,
 QDateEdit:disabled,
 QTimeEdit:disabled,
-QTextEdit:disabled {
+QTextEdit:disabled,
+QPlainTextEdit:disabled {
     background-color: #111827;
     border-color: #1f2937;
     color: #64748b;
@@ -237,6 +258,23 @@ QComboBox QAbstractItemView {
     selection-background-color: #1e3a8a;
     selection-color: #ffffff;
     outline: 0;
+}
+
+/* ---------------- 摄像头选择下拉框 ---------------- */
+
+QComboBox#comboBox_cameralist,
+QComboBox#comboBox_cameralist2,
+QComboBox#comboBox_cameralist3 {
+    background-color: #172033;
+    border: 1px solid #3b82f6;
+    color: #dbeafe;
+    font-weight: 600;
+}
+
+QComboBox#comboBox_cameralist:hover,
+QComboBox#comboBox_cameralist2:hover,
+QComboBox#comboBox_cameralist3:hover {
+    border-color: #60a5fa;
 }
 
 /* ---------------- 微调框 / 时间日期 ---------------- */
@@ -413,6 +451,19 @@ QToolBar {
     padding: 4px;
 }
 
+QToolButton {
+    background: transparent;
+    border: none;
+    border-radius: 6px;
+    padding: 4px;
+    color: #cbd5e1;
+}
+
+QToolButton:hover {
+    background-color: #1e293b;
+    color: #93c5fd;
+}
+
 QStatusBar {
     background-color: #111827;
     border-top: 1px solid #1f2937;
@@ -487,6 +538,27 @@ QVideoWidget {
     background-color: #020617;
 }
 
+/* ---------------- 日历弹窗 ---------------- */
+
+QCalendarWidget QWidget {
+    background-color: #111827;
+    color: #e5e7eb;
+}
+
+QCalendarWidget QAbstractItemView:enabled {
+    background-color: #0b1220;
+    color: #e5e7eb;
+    selection-background-color: #1e3a8a;
+    selection-color: #ffffff;
+}
+
+QCalendarWidget QToolButton {
+    color: #e5e7eb;
+    background-color: #1e293b;
+    border: none;
+    border-radius: 4px;
+}
+
 /* ---------------- 提示框 ---------------- */
 
 QToolTip {
@@ -495,4 +567,87 @@ QToolTip {
     border: 1px solid #475569;
     padding: 6px 8px;
     border-radius: 6px;
+}
+
+/* ============================================================
+   按钮可用 / 不可用状态
+   ============================================================ */
+
+/* 通用禁用状态 */
+QPushButton:disabled {
+    background-color: #111827;
+    border: 1px solid #334155;
+    color: #475569;
+}
+
+/* ---------------- 主按钮禁用 ---------------- */
+
+QPushButton#pushButton_register:disabled,
+QPushButton#pushButton_capture:disabled,
+QPushButton#pushButton_clockin:disabled,
+QPushButton#pushButton_recognition:disabled,
+QPushButton#pushButton_feedback:disabled,
+QPushButton#pushButton_startclock:disabled,
+QPushButton#pushButton_opencamera:disabled,
+QPushButton#pushButton_open:disabled,
+QPushButton#pushButton_save:disabled,
+QPushButton#pushButton_ensure:disabled,
+QPushButton#pushButton_search:disabled,
+QPushButton#pushButton_recount:disabled,
+QPushButton#pushButton_export:disabled,
+QPushButton#pushButton_exportinfo:disabled,
+QPushButton#pushButton_update:disabled,
+QPushButton#pushButton_editinfo:disabled,
+QPushButton#pushButton_editstatus:disabled {
+    background-color: #111827;
+    border: 1px dashed #475569;
+    color: #475569;
+    font-weight: 400;
+}
+
+/* 禁用时不要出现 hover / pressed 效果 */
+QPushButton#pushButton_register:disabled:hover,
+QPushButton#pushButton_capture:disabled:hover,
+QPushButton#pushButton_clockin:disabled:hover,
+QPushButton#pushButton_recognition:disabled:hover,
+QPushButton#pushButton_feedback:disabled:hover,
+QPushButton#pushButton_startclock:disabled:hover,
+QPushButton#pushButton_opencamera:disabled:hover,
+QPushButton#pushButton_open:disabled:hover,
+QPushButton#pushButton_save:disabled:hover,
+QPushButton#pushButton_ensure:disabled:hover,
+QPushButton#pushButton_search:disabled:hover,
+QPushButton#pushButton_recount:disabled:hover,
+QPushButton#pushButton_export:disabled:hover,
+QPushButton#pushButton_exportinfo:disabled:hover,
+QPushButton#pushButton_update:disabled:hover,
+QPushButton#pushButton_editinfo:disabled:hover,
+QPushButton#pushButton_editstatus:disabled:hover {
+    background-color: #111827;
+    border: 1px dashed #475569;
+    color: #475569;
+}
+
+/* ---------------- 危险按钮禁用 ---------------- */
+
+QPushButton#pushButton_closecamera:disabled,
+QPushButton#pushButton_stopclock:disabled,
+QPushButton#pushButton_deleteinfo:disabled,
+QPushButton#pushButton_deleteadmin:disabled,
+QPushButton#pushButton_del:disabled,
+QPushButton#pushButton_canceldel:disabled,
+QPushButton#pushButton_canceledit:disabled {
+    background-color: #111827;
+    border: 1px dashed #334155;
+    color: #475569;
+}
+
+/* ---------------- 次要按钮禁用 ---------------- */
+
+QPushButton#pushButton_clearform:disabled,
+QPushButton#pushButton_default:disabled,
+QPushButton#pushButton_cancelonn:disabled {
+    background-color: #0f172a;
+    border: 1px dashed #334155;
+    color: #475569;
 }
